@@ -1,0 +1,122 @@
+[
+ {
+  "mes": "2025-11",
+  "igual": true,
+  "anterior_s": 1.326,
+  "nova_s": 0.311,
+  "ciclos": 86400,
+  "minutos_api": 43020,
+  "incidentes_api": 80,
+  "lacunas_api": 3
+ },
+ {
+  "mes": "2025-12",
+  "igual": true,
+  "anterior_s": 1.033,
+  "nova_s": 0.335,
+  "ciclos": 89280,
+  "minutos_api": 44400,
+  "incidentes_api": 89,
+  "lacunas_api": 4
+ },
+ {
+  "mes": "2026-01",
+  "igual": true,
+  "anterior_s": 1.061,
+  "nova_s": 0.654,
+  "ciclos": 89280,
+  "minutos_api": 44460,
+  "incidentes_api": 99,
+  "lacunas_api": 3
+ },
+ {
+  "mes": "2026-02",
+  "igual": true,
+  "anterior_s": 0.929,
+  "nova_s": 0.383,
+  "ciclos": 80640,
+  "minutos_api": 40200,
+  "incidentes_api": 78,
+  "lacunas_api": 2
+ },
+ {
+  "mes": "2026-03",
+  "igual": true,
+  "anterior_s": 1.023,
+  "nova_s": 0.243,
+  "ciclos": 89280,
+  "minutos_api": 44400,
+  "incidentes_api": 94,
+  "lacunas_api": 4
+ },
+ {
+  "mes": "2026-04",
+  "igual": true,
+  "anterior_s": 0.991,
+  "nova_s": 0.237,
+  "ciclos": 86400,
+  "minutos_api": 43020,
+  "incidentes_api": 91,
+  "lacunas_api": 3
+ },
+ {
+  "mes": "2026-05",
+  "igual": true,
+  "anterior_s": 1.039,
+  "nova_s": 0.435,
+  "ciclos": 89280,
+  "minutos_api": 44460,
+  "incidentes_api": 86,
+  "lacunas_api": 3
+ },
+ {
+  "mes": "2026-06",
+  "igual": true,
+  "anterior_s": 0.988,
+  "nova_s": 0.427,
+  "ciclos": 86400,
+  "minutos_api": 43020,
+  "incidentes_api": 80,
+  "lacunas_api": 3
+ },
+ {
+  "mes": "2026-07",
+  "igual": true,
+  "anterior_s": 1.027,
+  "nova_s": 0.255,
+  "ciclos": 89280,
+  "minutos_api": 44460,
+  "incidentes_api": 93,
+  "lacunas_api": 3
+ },
+ {
+  "mes": "2026-08",
+  "igual": true,
+  "anterior_s": 1.013,
+  "nova_s": 0.282,
+  "ciclos": 89280,
+  "minutos_api": 44460,
+  "incidentes_api": 94,
+  "lacunas_api": 3
+ },
+ {
+  "mes": "2026-09",
+  "igual": true,
+  "anterior_s": 0.988,
+  "nova_s": 0.232,
+  "ciclos": 86400,
+  "minutos_api": 43020,
+  "incidentes_api": 104,
+  "lacunas_api": 3
+ },
+ {
+  "mes": "2026-10",
+  "igual": true,
+  "anterior_s": 1.523,
+  "nova_s": 0.243,
+  "ciclos": 89280,
+  "minutos_api": 44460,
+  "incidentes_api": 101,
+  "lacunas_api": 3
+ }
+]

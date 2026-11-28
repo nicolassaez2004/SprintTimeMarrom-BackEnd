@@ -1,0 +1,720 @@
+{
+ "tarefa": "US27",
+ "rotulo": "review-depois",
+ "executado_em": "2026-11-28T17:36:11.338168+00:00",
+ "dados": "SINTÉTICOS (versao_conjunto=carga-us27-sintetico-v1), MySQL local isolado; nunca a Aiven",
+ "metas": {
+  "p95_ms": 2000,
+  "p99_ms": 5000,
+  "erros": 0
+ },
+ "schema_alembic": "us27_0031",
+ "massa": {
+  "reaproveitada": true
+ },
+ "massa_sondagens": {
+  "reaproveitada": true
+ },
+ "volume": {
+  "indicadores_operacionais": 7008000,
+  "de": "2025-11-01T03:00:00",
+  "ate": "2026-11-01T03:00:00",
+  "execucoes_coleta": 1051200,
+  "verificacoes_saude": 1046760,
+  "tabelas": {
+   "execucoes_coleta": {
+    "linhas_estimadas": 1045915,
+    "mb_dados_indices": 136.3
+   },
+   "indicadores_operacionais": {
+    "linhas_estimadas": 3555094,
+    "mb_dados_indices": 4946.7
+   },
+   "verificacoes_saude": {
+    "linhas_estimadas": 1041963,
+    "mb_dados_indices": 121.3
+   }
+  }
+ },
+ "ambiente": {
+  "sistema": {
+   "commit": "56bddec3789fb32805877cf0a4c0f6b43e39a27a",
+   "branch": "review/us21-us27-us28-us30-us31",
+   "app_ou_migracoes_alterados_sem_commit": true,
+   "alteracoes_locais": {
+    "arquivos_alterados": [
+     "app/models.py",
+     "app/monitoramento/disponibilidade_mensal.py",
+     "app/monitoramento/saude.py",
+     "app/monitoramento/sucesso_coleta.py",
+     "tests/carga/cenario.py",
+     "tests/carga/instrumentado.py",
+     "tests/carga/massa.py",
+     "tests/carga/test_cenario_us27.py",
+     "tests/carga/test_gerar_historico_us31.py"
+    ],
+    "arquivos_novos": [
+     "migrations/versions/us27_0031_indices_saude.py"
+    ],
+    "patch_sha256": "3108e526757d64a5b2fe2c7152c4ee1864de2b6b4e8c05367ed0f646c1848a22",
+    "como_reproduzir": "git diff HEAD --binary -- app migrations tests/carga (+ arquivos novos listados)"
+   }
+  },
+  "pool": {
+   "classe": "QueuePool",
+   "pool_size": 5,
+   "max_overflow": 10,
+   "pool_timeout_s": 30.0,
+   "maximo_por_processo": 15,
+   "read_timeout_s": 15
+  },
+  "mysql": {
+   "versao": "8.0.46",
+   "innodb_buffer_pool_mb": 128,
+   "max_connections": 200,
+   "isolamento": "REPEATABLE-READ",
+   "host": "local (127.0.0.1), base isolada"
+  },
+  "python": "3.14.10",
+  "pacotes": {
+   "Flask": "3.1.3",
+   "Flask-SQLAlchemy": "3.1.1",
+   "SQLAlchemy": "2.1.9",
+   "PyMySQL": "1.2.4",
+   "waitress": "3.0.2"
+  },
+  "so": "Linux-7.3.4-1-cachyos-x86_64-with-glibc2.44",
+  "cpu_logicas": 12,
+  "memoria_gb": 15.3
+ },
+ "cenario": {
+  "usuarios": 50,
+  "duracao_s": 180,
+  "aquecimento_s": 20,
+  "pausa_entre_consultas_s": [
+   1.2,
+   2.2
+  ],
+  "periodos_dias": [
+   1,
+   7,
+   30,
+   90,
+   180,
+   365
+  ],
+  "mistura": "72% painel /series (25% por parada; 20% páginas 2–20), 18% API /indicadores, 10% painel de saúde /api/saude (mês encerrado)",
+  "servidor": "waitress, 16 threads, 1 processo",
+  "semente": 27,
+  "pool_sqlalchemy": "ver ambiente.pool (lido do create_app real)",
+  "modelo_de_carga": "fechado: 50 usuários, cada um espera a resposta e pausa 1,2–2,2 s antes da próxima consulta (não é taxa fixa de requisições por segundo)",
+  "validacao": "cada 200 é conferida contra filtros e massa (total, página, linha, sentido, tipo, parada, período); divergência conta como erro RESPOSTA_INVALIDA",
+  "cache": "aplicação sem cache; buffer pool InnoDB do MySQL"
+ },
+ "resultado": "APROVADO",
+ "motivos": [],
+ "geral": {
+  "consultas": 4864,
+  "sucesso_2xx": 4864,
+  "erros": 0,
+  "status": {
+   "200": 4864
+  },
+  "p50_ms": 94.0,
+  "p95_ms": 453.2,
+  "p99_ms": 879.1,
+  "max_ms": 1209.7,
+  "p95_ms_com_erros_como_infinito": 453.2,
+  "p99_ms_com_erros_como_infinito": 879.1,
+  "decomposicao_p95_ms": {
+   "sql": 431.2,
+   "espera_conexao_pool": 14.7,
+   "python_montagem_e_json": 25.500000000000007,
+   "fila_e_rede": 14.399999999999991
+  },
+  "espera_conexao_pool_max_ms": 103.1,
+  "conexoes_pool_em_uso_max": 14,
+  "respostas_invalidas": [],
+  "sql_por_requisicao_p95": 17,
+  "bytes_p95": 163744
+ },
+ "concorrencia_obtida": {
+  "em_voo_media": 3.94,
+  "em_voo_maximo": 17,
+  "vazao_req_s": 27.02,
+  "usuarios_com_consultas": 50
+ },
+ "aquecimento": {
+  "consultas": 537,
+  "sucesso_2xx": 537,
+  "erros": 0,
+  "status": {
+   "200": 537
+  },
+  "p50_ms": 116.1,
+  "p95_ms": 591.1,
+  "p99_ms": 942.5,
+  "max_ms": 1086.1,
+  "p95_ms_com_erros_como_infinito": 591.1,
+  "p99_ms_com_erros_como_infinito": 942.5,
+  "decomposicao_p95_ms": {
+   "sql": 570.6,
+   "espera_conexao_pool": 17.9,
+   "python_montagem_e_json": 29.39999999999999,
+   "fila_e_rede": 18.400000000000006
+  },
+  "espera_conexao_pool_max_ms": 91.6,
+  "conexoes_pool_em_uso_max": 13,
+  "respostas_invalidas": [],
+  "sql_por_requisicao_p95": 17,
+  "bytes_p95": 163753
+ },
+ "por_rota": {
+  "/api/saude": {
+   "consultas": 461,
+   "sucesso_2xx": 461,
+   "erros": 0,
+   "status": {
+    "200": 461
+   },
+   "p50_ms": 465.8,
+   "p95_ms": 980.8,
+   "p99_ms": 1083.8,
+   "max_ms": 1209.7,
+   "p95_ms_com_erros_como_infinito": 980.8,
+   "p99_ms_com_erros_como_infinito": 1083.8,
+   "decomposicao_p95_ms": {
+    "sql": 944.0,
+    "espera_conexao_pool": 12.1,
+    "python_montagem_e_json": 25.30000000000001,
+    "fila_e_rede": 12.199999999999932
+   },
+   "espera_conexao_pool_max_ms": 81.1,
+   "conexoes_pool_em_uso_max": 13,
+   "respostas_invalidas": [],
+   "sql_por_requisicao_p95": 17,
+   "bytes_p95": 17519
+  },
+  "/indicadores": {
+   "consultas": 853,
+   "sucesso_2xx": 853,
+   "erros": 0,
+   "status": {
+    "200": 853
+   },
+   "p50_ms": 74.8,
+   "p95_ms": 183.9,
+   "p99_ms": 292.6,
+   "max_ms": 346.1,
+   "p95_ms_com_erros_como_infinito": 183.9,
+   "p99_ms_com_erros_como_infinito": 292.6,
+   "decomposicao_p95_ms": {
+    "sql": 147.0,
+    "espera_conexao_pool": 13.3,
+    "python_montagem_e_json": 24.89999999999999,
+    "fila_e_rede": 14.5
+   },
+   "espera_conexao_pool_max_ms": 89.7,
+   "conexoes_pool_em_uso_max": 14,
+   "respostas_invalidas": [],
+   "sql_por_requisicao_p95": 9,
+   "bytes_p95": 163883
+  },
+  "/series": {
+   "consultas": 3550,
+   "sucesso_2xx": 3550,
+   "erros": 0,
+   "status": {
+    "200": 3550
+   },
+   "p50_ms": 92.0,
+   "p95_ms": 227.7,
+   "p99_ms": 331.0,
+   "max_ms": 571.3,
+   "p95_ms_com_erros_como_infinito": 227.7,
+   "p99_ms_com_erros_como_infinito": 331.0,
+   "decomposicao_p95_ms": {
+    "sql": 198.1,
+    "espera_conexao_pool": 15.7,
+    "python_montagem_e_json": 25.69999999999999,
+    "fila_e_rede": 14.800000000000011
+   },
+   "espera_conexao_pool_max_ms": 103.1,
+   "conexoes_pool_em_uso_max": 14,
+   "respostas_invalidas": [],
+   "sql_por_requisicao_p95": 14,
+   "bytes_p95": 87637
+  }
+ },
+ "por_periodo_dias": {
+  "1": {
+   "consultas": 600,
+   "sucesso_2xx": 600,
+   "erros": 0,
+   "status": {
+    "200": 600
+   },
+   "p50_ms": 63.2,
+   "p95_ms": 162.4,
+   "p99_ms": 284.0,
+   "max_ms": 348.7,
+   "p95_ms_com_erros_como_infinito": 162.4,
+   "p99_ms_com_erros_como_infinito": 284.0,
+   "decomposicao_p95_ms": {
+    "sql": 108.8,
+    "espera_conexao_pool": 15.7,
+    "python_montagem_e_json": 26.299999999999997,
+    "fila_e_rede": 14.799999999999997
+   },
+   "espera_conexao_pool_max_ms": 73.3,
+   "conexoes_pool_em_uso_max": 12,
+   "respostas_invalidas": [],
+   "sql_por_requisicao_p95": 14,
+   "bytes_p95": 87632
+  },
+  "180": {
+   "consultas": 580,
+   "sucesso_2xx": 580,
+   "erros": 0,
+   "status": {
+    "200": 580
+   },
+   "p50_ms": 109.1,
+   "p95_ms": 203.1,
+   "p99_ms": 314.3,
+   "max_ms": 426.6,
+   "p95_ms_com_erros_como_infinito": 203.1,
+   "p99_ms_com_erros_como_infinito": 314.3,
+   "decomposicao_p95_ms": {
+    "sql": 166.7,
+    "espera_conexao_pool": 14.6,
+    "python_montagem_e_json": 25.399999999999977,
+    "fila_e_rede": 14.599999999999994
+   },
+   "espera_conexao_pool_max_ms": 58.0,
+   "conexoes_pool_em_uso_max": 13,
+   "respostas_invalidas": [],
+   "sql_por_requisicao_p95": 14,
+   "bytes_p95": 87678
+  },
+  "30": {
+   "consultas": 590,
+   "sucesso_2xx": 590,
+   "erros": 0,
+   "status": {
+    "200": 590
+   },
+   "p50_ms": 71.8,
+   "p95_ms": 164.3,
+   "p99_ms": 299.7,
+   "max_ms": 371.4,
+   "p95_ms_com_erros_como_infinito": 164.3,
+   "p99_ms_com_erros_como_infinito": 299.7,
+   "decomposicao_p95_ms": {
+    "sql": 119.3,
+    "espera_conexao_pool": 13.5,
+    "python_montagem_e_json": 25.399999999999984,
+    "fila_e_rede": 14.799999999999997
+   },
+   "espera_conexao_pool_max_ms": 92.5,
+   "conexoes_pool_em_uso_max": 12,
+   "respostas_invalidas": [],
+   "sql_por_requisicao_p95": 14,
+   "bytes_p95": 87676
+  },
+  "365": {
+   "consultas": 563,
+   "sucesso_2xx": 563,
+   "erros": 0,
+   "status": {
+    "200": 563
+   },
+   "p50_ms": 136.4,
+   "p95_ms": 267.4,
+   "p99_ms": 327.6,
+   "max_ms": 410.2,
+   "p95_ms_com_erros_como_infinito": 267.4,
+   "p99_ms_com_erros_como_infinito": 327.6,
+   "decomposicao_p95_ms": {
+    "sql": 233.9,
+    "espera_conexao_pool": 16.9,
+    "python_montagem_e_json": 25.999999999999982,
+    "fila_e_rede": 14.0
+   },
+   "espera_conexao_pool_max_ms": 62.1,
+   "conexoes_pool_em_uso_max": 14,
+   "respostas_invalidas": [],
+   "sql_por_requisicao_p95": 14,
+   "bytes_p95": 87637
+  },
+  "7": {
+   "consultas": 618,
+   "sucesso_2xx": 618,
+   "erros": 0,
+   "status": {
+    "200": 618
+   },
+   "p50_ms": 75.4,
+   "p95_ms": 291.6,
+   "p99_ms": 412.4,
+   "max_ms": 571.3,
+   "p95_ms_com_erros_como_infinito": 291.6,
+   "p99_ms_com_erros_como_infinito": 412.4,
+   "decomposicao_p95_ms": {
+    "sql": 259.4,
+    "espera_conexao_pool": 18.0,
+    "python_montagem_e_json": 25.400000000000006,
+    "fila_e_rede": 16.5
+   },
+   "espera_conexao_pool_max_ms": 103.1,
+   "conexoes_pool_em_uso_max": 13,
+   "respostas_invalidas": [],
+   "sql_por_requisicao_p95": 14,
+   "bytes_p95": 87632
+  },
+  "90": {
+   "consultas": 599,
+   "sucesso_2xx": 599,
+   "erros": 0,
+   "status": {
+    "200": 599
+   },
+   "p50_ms": 91.7,
+   "p95_ms": 183.2,
+   "p99_ms": 277.7,
+   "max_ms": 409.7,
+   "p95_ms_com_erros_como_infinito": 183.2,
+   "p99_ms_com_erros_como_infinito": 277.7,
+   "decomposicao_p95_ms": {
+    "sql": 138.2,
+    "espera_conexao_pool": 12.9,
+    "python_montagem_e_json": 25.299999999999983,
+    "fila_e_rede": 13.5
+   },
+   "espera_conexao_pool_max_ms": 64.7,
+   "conexoes_pool_em_uso_max": 12,
+   "respostas_invalidas": [],
+   "sql_por_requisicao_p95": 14,
+   "bytes_p95": 87676
+  }
+ },
+ "por_parada": {
+  "False": {
+   "consultas": 2653,
+   "sucesso_2xx": 2653,
+   "erros": 0,
+   "status": {
+    "200": 2653
+   },
+   "p50_ms": 83.9,
+   "p95_ms": 189.4,
+   "p99_ms": 290.7,
+   "max_ms": 426.6,
+   "p95_ms_com_erros_como_infinito": 189.4,
+   "p99_ms_com_erros_como_infinito": 290.7,
+   "decomposicao_p95_ms": {
+    "sql": 150.5,
+    "espera_conexao_pool": 15.3,
+    "python_montagem_e_json": 25.599999999999994,
+    "fila_e_rede": 15.100000000000009
+   },
+   "espera_conexao_pool_max_ms": 103.1,
+   "conexoes_pool_em_uso_max": 14,
+   "respostas_invalidas": [],
+   "sql_por_requisicao_p95": 14,
+   "bytes_p95": 86806
+  },
+  "True": {
+   "consultas": 897,
+   "sucesso_2xx": 897,
+   "erros": 0,
+   "status": {
+    "200": 897
+   },
+   "p50_ms": 117.0,
+   "p95_ms": 288.1,
+   "p99_ms": 406.1,
+   "max_ms": 571.3,
+   "p95_ms_com_erros_como_infinito": 288.1,
+   "p99_ms_com_erros_como_infinito": 406.1,
+   "decomposicao_p95_ms": {
+    "sql": 259.0,
+    "espera_conexao_pool": 16.4,
+    "python_montagem_e_json": 26.099999999999994,
+    "fila_e_rede": 14.300000000000011
+   },
+   "espera_conexao_pool_max_ms": 101.4,
+   "conexoes_pool_em_uso_max": 13,
+   "respostas_invalidas": [],
+   "sql_por_requisicao_p95": 14,
+   "bytes_p95": 87684
+  }
+ },
+ "mais_lentas": [
+  {
+   "url": "/api/saude?mes=2026-03",
+   "status": 200,
+   "ms": 1209.7,
+   "bytes": 17519,
+   "servidor": {
+    "app": 1208.0,
+    "db": 1195.8,
+    "pool": 0.0,
+    "sql": 17,
+    "conexoes": 10
+   }
+  },
+  {
+   "url": "/api/saude?mes=2026-04",
+   "status": 200,
+   "ms": 1195.0,
+   "bytes": 17285,
+   "servidor": {
+    "app": 1192.3,
+    "db": 1177.4,
+    "pool": 0.0,
+    "sql": 17,
+    "conexoes": 9
+   }
+  },
+  {
+   "url": "/api/saude?mes=2026-01",
+   "status": 200,
+   "ms": 1128.8,
+   "bytes": 17284,
+   "servidor": {
+    "app": 1121.6,
+    "db": 1104.2,
+    "pool": 0.0,
+    "sql": 17,
+    "conexoes": 4
+   }
+  },
+  {
+   "url": "/api/saude?mes=2026-10",
+   "status": 200,
+   "ms": 1127.0,
+   "bytes": 17287,
+   "servidor": {
+    "app": 1124.6,
+    "db": 1087.9,
+    "pool": 21.0,
+    "sql": 17,
+    "conexoes": 6
+   }
+  },
+  {
+   "url": "/api/saude?mes=2026-01",
+   "status": 200,
+   "ms": 1083.8,
+   "bytes": 17284,
+   "servidor": {
+    "app": 1071.6,
+    "db": 1055.5,
+    "pool": 0.0,
+    "sql": 17,
+    "conexoes": 6
+   }
+  },
+  {
+   "url": "/api/saude?mes=2026-06",
+   "status": 200,
+   "ms": 1068.9,
+   "bytes": 17282,
+   "servidor": {
+    "app": 1062.9,
+    "db": 975.9,
+    "pool": 0.0,
+    "sql": 17,
+    "conexoes": 12
+   }
+  },
+  {
+   "url": "/api/saude?mes=2026-10",
+   "status": 200,
+   "ms": 1067.8,
+   "bytes": 17287,
+   "servidor": {
+    "app": 1063.1,
+    "db": 1051.2,
+    "pool": 0.0,
+    "sql": 17,
+    "conexoes": 6
+   }
+  },
+  {
+   "url": "/api/saude?mes=2025-12",
+   "status": 200,
+   "ms": 1059.5,
+   "bytes": 17518,
+   "servidor": {
+    "app": 1058.1,
+    "db": 1045.0,
+    "pool": 0.0,
+    "sql": 17,
+    "conexoes": 5
+   }
+  },
+  {
+   "url": "/api/saude?mes=2026-01",
+   "status": 200,
+   "ms": 1057.9,
+   "bytes": 17284,
+   "servidor": {
+    "app": 1053.5,
+    "db": 1030.4,
+    "pool": 0.0,
+    "sql": 17,
+    "conexoes": 1
+   }
+  },
+  {
+   "url": "/api/saude?mes=2026-09",
+   "status": 200,
+   "ms": 1053.3,
+   "bytes": 17289,
+   "servidor": {
+    "app": 1043.0,
+    "db": 1028.7,
+    "pool": 0.0,
+    "sql": 17,
+    "conexoes": 9
+   }
+  }
+ ],
+ "recursos": {
+  "api_cpu_pct": {
+   "media": 47.9,
+   "maximo": 75.9
+  },
+  "api_rss_mb": {
+   "media": 197.8,
+   "maximo": 201.5
+  },
+  "mysql_cpu_pct": {
+   "media": 251.3,
+   "maximo": 552.2
+  },
+  "mysql_rss_mb": {
+   "media": 368.4,
+   "maximo": 388.8
+  },
+  "cliente_cpu_pct": {
+   "media": 4.3,
+   "maximo": 12.0
+  },
+  "Threads_connected": {
+   "media": 8.5,
+   "maximo": 14
+  },
+  "Threads_running": {
+   "media": 5.1,
+   "maximo": 11
+  }
+ },
+ "mysql": {
+  "conexoes_max_usadas": 17,
+  "buffer_pool_acerto_pct": 99.112,
+  "leituras_de_disco": 2032073,
+  "consultas_lentas": 0,
+  "tmp_em_disco": 0
+ },
+ "sql_mais_caro": [
+  {
+   "sql": "SELECT `execucoes_coleta` . `estado` , `execucoes_coleta` . `erro` FROM `execucoes_coleta` WHERE `execucoes_coleta` . `fonte` = ? AND `execucoes_coleta` . `iniciada_em` >= ? AND `execucoes_coleta` . `iniciada_em` < ? AND COALESCE ( `execucoes_coleta` . `prevista_em` , `execucoes_coleta` . `iniciada_em` ) >= ? AND COALESCE ( `execucoes_coleta` . `prevista_em` , `execucoes_coleta` . `iniciada_em` ) < ? AND ( `execucoes_coleta` . `estado` IS NULL OR `execucoes_coleta` . `estado` != ? )",
+   "execucoes": 519,
+   "total_ms": 119434.4,
+   "media_ms": 230.12,
+   "max_ms": 811.3,
+   "linhas_examinadas": 178905700,
+   "linhas_enviadas": 0,
+   "linhas_ordenadas": 0,
+   "tmp_em_disco": 0,
+   "sem_indice": 158
+  },
+  {
+   "sql": "SELECT COUNT ( * ) AS `count_1` FROM ( SELECT `indicadores_operacionais` . `id` AS `indicadores_operacionais_id` , `indicadores_operacionais` . `chave_resultado` AS `indicadores_operacionais_chave_resultado` , `indicadores_operacionais` . `versao_gtfs_id` AS `indicadores_operacionais_versao_gtfs_id` , `indicadores_operacionais` . `linha_codigo` AS `indicadores_operacionais_linha_codigo` , `indicadores_operacionais` . `sentido` AS `indicadores_operacionais_sentido` , `indicadores_operacionais` . `parada_codigo` AS `indicadores_operacionais_parada_codigo` , `indicadores_operacionais` . `trecho_id` AS `indicadores_operacionais_trecho_id` , `indicadores_operacionais` . `indicador` AS `indicadores_operacionais_indicador` , `indicadores_operacionais` . `valor` AS `indicadores_operacionais_valor` , `indicadores_operacionais` . `unidade` AS `indicadores_operacionais_unidade` , `indicadores_operacionais` . `periodo_inicio` AS `indicadores_operacionais_periodo_inicio` , `indicadores_operacionais` .",
+   "execucoes": 4882,
+   "total_ms": 86223.1,
+   "media_ms": 17.66,
+   "max_ms": 407.0,
+   "linhas_examinadas": 31268832,
+   "linhas_enviadas": 4882,
+   "linhas_ordenadas": 0,
+   "tmp_em_disco": 0,
+   "sem_indice": 0
+  },
+  {
+   "sql": "SELECT MIN ( `indicadores_operacionais` . `periodo_inicio` ) AS `min_1` , MAX ( `indicadores_operacionais` . `periodo_fim` ) AS `max_1` FROM `indicadores_operacionais` WHERE `indicadores_operacionais` . `linha_codigo` = ? AND `indicadores_operacionais` . `sentido` = ? AND `indicadores_operacionais` . `indicador` = ? AND `indicadores_operacionais` . `parada_codigo` IS NULL AND `indicadores_operacionais` . `trecho_id` IS NULL",
+   "execucoes": 2940,
+   "total_ms": 65987.8,
+   "media_ms": 22.44,
+   "max_ms": 236.6,
+   "linhas_examinadas": 103017600,
+   "linhas_enviadas": 2940,
+   "linhas_ordenadas": 0,
+   "tmp_em_disco": 0,
+   "sem_indice": 0
+  },
+  {
+   "sql": "SELECT MIN ( `anon_1` . `m` ) AS `min_1` , MAX ( `anon_1` . `m` ) AS `max_1` FROM ( SELECT `anon_2` . `m` AS `m` , `anon_2` . `m` - CAST ( ROW_NUMBER ( ) OVER ( ORDER BY `anon_2` . `m` ) AS SIGNED INTEGER ) AS `g` FROM ( SELECT DISTINCTROW TIMESTAMPDIFF ( SQL_TSI_MINUTE , ? , `verificacoes_saude` . `verificada_em` ) AS `m` FROM `verificacoes_saude` WHERE `verificacoes_saude` . `componente` = ? AND `verificacoes_saude` . `verificada_em` >= ? AND `verificacoes_saude` . `verificada_em` < ? ) AS `anon_2` ) AS `anon_1` GROUP BY `anon_1` . `g` ORDER BY MIN ( `anon_1` . `m` )",
+   "execucoes": 1038,
+   "total_ms": 51817.7,
+   "media_ms": 49.92,
+   "max_ms": 115.6,
+   "linhas_examinadas": 45288456,
+   "linhas_enviadas": 4056,
+   "linhas_ordenadas": 45288456,
+   "tmp_em_disco": 0,
+   "sem_indice": 1038
+  },
+  {
+   "sql": "SELECT COUNT ( * ) AS `count_1` , COALESCE ( SUM ( CASE WHEN ( `execucoes_coleta` . `estado` = ? ) THEN ? ELSE ? END ) , ? ) AS `coalesce_1` , COALESCE ( SUM ( CASE WHEN ( `execucoes_coleta` . `estado` = ? AND `execucoes_coleta` . `recebidos` = ? ) THEN ? ELSE ? END ) , ? ) AS `coalesce_3` , COUNT ( `execucoes_coleta` . `prevista_em` ) AS `count_2` , COUNT ( DISTINCTROW ( `execucoes_coleta` . `prevista_em` ) ) AS `count_3` FROM `execucoes_coleta` WHERE `execucoes_coleta` . `fonte` = ? AND `execucoes_coleta` . `iniciada_em` >= ? AND `execucoes_coleta` . `iniciada_em` < ? AND COALESCE ( `execucoes_coleta` . `prevista_em` , `execucoes_coleta` . `iniciada_em` ) >= ? AND COALESCE ( `execucoes_coleta` . `prevista_em` , `execucoes_coleta` . `iniciada_em` ) < ?",
+   "execucoes": 519,
+   "total_ms": 44746.9,
+   "media_ms": 86.22,
+   "max_ms": 311.6,
+   "linhas_examinadas": 45485120,
+   "linhas_enviadas": 519,
+   "linhas_ordenadas": 0,
+   "tmp_em_disco": 0,
+   "sem_indice": 0
+  },
+  {
+   "sql": "SELECT `indicadores_operacionais` . `id` AS `indicadores_operacionais_id` , `indicadores_operacionais` . `chave_resultado` AS `indicadores_operacionais_chave_resultado` , `indicadores_operacionais` . `versao_gtfs_id` AS `indicadores_operacionais_versao_gtfs_id` , `indicadores_operacionais` . `linha_codigo` AS `indicadores_operacionais_linha_codigo` , `indicadores_operacionais` . `sentido` AS `indicadores_operacionais_sentido` , `indicadores_operacionais` . `parada_codigo` AS `indicadores_operacionais_parada_codigo` , `indicadores_operacionais` . `trecho_id` AS `indicadores_operacionais_trecho_id` , `indicadores_operacionais` . `indicador` AS `indicadores_operacionais_indicador` , `indicadores_operacionais` . `valor` AS `indicadores_operacionais_valor` , `indicadores_operacionais` . `unidade` AS `indicadores_operacionais_unidade` , `indicadores_operacionais` . `periodo_inicio` AS `indicadores_operacionais_periodo_inicio` , `indicadores_operacionais` . `periodo_fim` AS",
+   "execucoes": 4701,
+   "total_ms": 41649.7,
+   "media_ms": 8.86,
+   "max_ms": 226.0,
+   "linhas_examinadas": 280878,
+   "linhas_enviadas": 280878,
+   "linhas_ordenadas": 0,
+   "tmp_em_disco": 0,
+   "sem_indice": 0
+  },
+  {
+   "sql": "SELECT COUNT ( * ) AS `count_1` , COUNT ( DISTINCTROW ( TIMESTAMPDIFF ( SQL_TSI_MINUTE , ? , `verificacoes_saude` . `verificada_em` ) ) ) AS `count_2` FROM `verificacoes_saude` WHERE `verificacoes_saude` . `componente` = ? AND `verificacoes_saude` . `verificada_em` >= ? AND `verificacoes_saude` . `verificada_em` < ?",
+   "execucoes": 1038,
+   "total_ms": 33627.3,
+   "media_ms": 32.4,
+   "max_ms": 278.5,
+   "linhas_examinadas": 45284400,
+   "linhas_enviadas": 1038,
+   "linhas_ordenadas": 0,
+   "tmp_em_disco": 0,
+   "sem_indice": 0
+  },
+  {
+   "sql": "SELECT `indicadores_operacionais` . `id` AS `indicadores_operacionais_id` , `indicadores_operacionais` . `periodo_inicio` AS `indicadores_operacionais_periodo_inicio` , `indicadores_operacionais` . `periodo_fim` AS `indicadores_operacionais_periodo_fim` FROM `indicadores_operacionais` WHERE `indicadores_operacionais` . `linha_codigo` = ? AND `indicadores_operacionais` . `sentido` = ? AND `indicadores_operacionais` . `indicador` = ? AND `indicadores_operacionais` . `parada_codigo` IS NULL AND `indicadores_operacionais` . `trecho_id` IS NULL AND `indicadores_operacionais` . `periodo_inicio` >= ? AND `indicadores_operacionais` . `periodo_fim` <= ? AND `indicadores_operacionais` . `periodo_inicio` < ? AND `indicadores_operacionais` . `linha_codigo` <=> ? AND `indicadores_operacionais` . `sentido` <=> ? AND `indicadores_operacionais` . `indicador` <=> ? AND `indicadores_operacionais` . `unidade` <=> ? AND `indicadores_operacionais` . `parada_codigo` <=> ? AND `indicadores_operacionais` . `trecho_id` <=> ? AND ( `indicadores_operacionais`",
+   "execucoes": 2803,
+   "total_ms": 29961.5,
+   "media_ms": 10.69,
+   "max_ms": 109.0,
+   "linhas_examinadas": 30523542,
+   "linhas_enviadas": 139894,
+   "linhas_ordenadas": 0,
+   "tmp_em_disco": 0,
+   "sem_indice": 0
+  }
+ ]
+}

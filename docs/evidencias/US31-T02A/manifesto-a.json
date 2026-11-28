@@ -1,0 +1,201 @@
+{
+ "gerador": "scripts/gerar_historico.py",
+ "versao": "sintetico-us31-v1",
+ "sintetico": true,
+ "parametros": {
+  "inicio": "2021-12-01T03:00:00+00:00",
+  "dias": 1.0,
+  "veiculos": 300,
+  "linhas": 20,
+  "intervalo_s": 30,
+  "fracao_novos": 0.7,
+  "fracao_invalidas": 0.05,
+  "lacunas_por_dia": 2,
+  "duracao_lacuna_min": 10,
+  "indicadores": true,
+  "semente": 31,
+  "id_inicial_bruto": 1,
+  "perfil_horario": [
+   0.33,
+   0.154,
+   0.107,
+   0.132,
+   0.337,
+   0.636,
+   0.86,
+   0.971,
+   1.0,
+   0.977,
+   0.935,
+   0.906,
+   0.899,
+   0.878,
+   0.865,
+   0.879,
+   0.922,
+   0.957,
+   0.969,
+   0.957,
+   0.883,
+   0.791,
+   0.674,
+   0.588
+  ],
+  "lote": 5000
+ },
+ "hash_parametros": "89aa2afe88e65ae278da1c147bbc0c6178baa888b9082ff9ca092125c766b793",
+ "intervalo_utc": [
+  "2021-12-01T03:00:00+00:00",
+  "2021-12-02T03:00:00+00:00"
+ ],
+ "contagens": {
+  "versoes_gtfs": 1,
+  "linhas": 20,
+  "veiculos": 300,
+  "execucoes_coleta": 2880,
+  "lacunas_coleta": 2,
+  "registros_gps": 437454,
+  "observacoes_tratadas": 437454,
+  "indicadores_operacionais": 7680
+ },
+ "ids_brutos": [
+  1,
+  437454
+ ],
+ "segundos": 182.9,
+ "registros_por_segundo": 2392,
+ "conferencia": {
+  "executada_em": "2026-11-28T18:50:12.681189+00:00",
+  "segundos": 12.4,
+  "ok": true,
+  "itens": {
+   "contagem.versoes_gtfs": {
+    "esperado": 1,
+    "encontrado": 1,
+    "ok": true
+   },
+   "contagem.linhas": {
+    "esperado": 20,
+    "encontrado": 20,
+    "ok": true
+   },
+   "contagem.veiculos": {
+    "esperado": 300,
+    "encontrado": 300,
+    "ok": true
+   },
+   "contagem.execucoes_coleta": {
+    "esperado": 2880,
+    "encontrado": 2880,
+    "ok": true
+   },
+   "contagem.lacunas_coleta": {
+    "esperado": 2,
+    "encontrado": 2,
+    "ok": true
+   },
+   "contagem.registros_gps": {
+    "esperado": 437454,
+    "encontrado": 437454,
+    "ok": true
+   },
+   "contagem.observacoes_tratadas": {
+    "esperado": 437454,
+    "encontrado": 437454,
+    "ok": true
+   },
+   "contagem.indicadores_operacionais": {
+    "esperado": 7680,
+    "encontrado": 7680,
+    "ok": true
+   },
+   "intervalo.ciclos_dentro_do_manifesto": {
+    "esperado": true,
+    "encontrado": true,
+    "ok": true
+   },
+   "intervalo.indicadores_dentro_do_manifesto": {
+    "esperado": true,
+    "encontrado": true,
+    "ok": true
+   },
+   "relacao.bruto_sem_ciclo": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "relacao.bruto_em_ciclo_de_lacuna": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "relacao.tratada_sem_bruto": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "relacao.bruto_sem_tratada": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "relacao.indicador_de_linha_inexistente": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "sintetico.tratadas_fora_da_versao": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "sintetico.indicadores_fora_do_conjunto": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "sintetico.linhas_sem_marca": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "ids_brutos": {
+    "esperado": [
+     1,
+     437454
+    ],
+    "encontrado": [
+     1,
+     437454
+    ],
+    "ok": true
+   },
+   "unicidade.prefixo_horario_repetido": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "relacao.lacunas_sobrepostas": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "relacao.ciclo_falha_sem_lacuna": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "contagem.novos_persistidos_igual_brutos": {
+    "esperado": 437454,
+    "encontrado": 437454,
+    "ok": true
+   },
+   "restricoes.foreign_key_checks": {
+    "esperado": 1,
+    "encontrado": 1,
+    "ok": true
+   }
+  },
+  "impressao_digital": "321e5f47b41708a1e997f1f6bca9a20a97553eea26660ed0ee93aa1ce17b0569"
+ }
+}

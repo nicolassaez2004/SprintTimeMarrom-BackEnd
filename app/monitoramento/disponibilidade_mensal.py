@@ -19,15 +19,21 @@ concluir). Falha da fonte (SPTrans) não existe nestas séries: uma resposta HTT
 ruim da API é indisponibilidade observada, qualquer que seja a causa.
 
 Coleta: ``sucesso_coleta.taxa_coleta``, a única série que exclui falhas da fonte.
+
+Desempenho (revisão US27/US30): as contagens por minuto são feitas no banco. Só voltam ao Python
+os minutos com falha e os blocos contíguos de minutos sondados (lacunas = complemento), em vez de
+uma linha por sondagem (≈ 88 mil por mês). O resultado é o mesmo de ``_servico``.
 """
 import re
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from flask import current_app
+from sqlalchemy import Integer, bindparam, cast, func, literal_column, select
 
+from app import db
 from app.core.tempo import FUSO
-from app.models import VerificacaoSaude
+from app.models import UTCDateTime, VerificacaoSaude
 from app.monitoramento.sucesso_coleta import taxa_coleta
 
 META = Decimal(99)
@@ -68,9 +74,54 @@ def _lista(blocos, **extra):
 
 
 def _servico(minutos, inicio, corte, parcial):
+    """A partir de {minuto: todas_ok}; referência da versão agregada no banco."""
     esperados = int((corte - inicio) / MINUTO) if corte > inicio else 0
-    observados = len(minutos)
-    sucessos = sum(1 for ok in minutos.values() if ok)
+    todos = [inicio + i * MINUTO for i in range(esperados)]
+    falhas = _intervalos([m for m in sorted(minutos) if not minutos[m]])
+    sem_medicao = _intervalos([m for m in todos if m not in minutos])
+    return _montar(esperados, len(minutos), sum(1 for ok in minutos.values() if ok), falhas, sem_medicao, parcial)
+
+
+def _minuto_desde(coluna, inicio):
+    """Minutos inteiros desde ``inicio`` (alinhado ao minuto), calculados no banco."""
+    referencia = bindparam("inicio_minuto", inicio, type_=UTCDateTime(), unique=True)
+    if db.session.get_bind().dialect.name == "sqlite":
+        segundos = cast(func.strftime("%s", coluna), Integer) - cast(func.strftime("%s", referencia), Integer)
+        return segundos.self_group().op("/")(60)  # divisão inteira do SQLite
+    return func.timestampdiff(literal_column("MINUTE"), referencia, coluna)
+
+
+def _servico_no_banco(componente, inicio, corte, parcial):
+    """Mesmo resultado de ``_servico``, com três consultas agregadas pelo índice (componente, instante)."""
+    V = VerificacaoSaude
+    minuto = _minuto_desde(V.verificada_em, inicio).label("m")
+    filtro = (V.componente == componente, V.verificada_em >= inicio, V.verificada_em < corte)
+    registros, observados = db.session.execute(
+        select(func.count(), func.count(func.distinct(minuto))).where(*filtro)).one()
+    falhas = [inicio + m * MINUTO for m in db.session.execute(
+        select(minuto).where(*filtro, V.estado != "OK").distinct().order_by(minuto)).scalars()]
+    # Blocos contíguos de minutos sondados ("ilhas"): minuto − posição é constante dentro do bloco.
+    distintos = select(minuto).where(*filtro).distinct().subquery()
+    # ROW_NUMBER é BIGINT UNSIGNED no MySQL: sem o CAST, minuto 0 − 1 estoura em vez de dar −1.
+    posicao = cast(func.row_number().over(order_by=distintos.c.m), Integer)
+    grupos = select(distintos.c.m, (distintos.c.m - posicao).label("g")).subquery()
+    ilhas = db.session.execute(select(func.min(grupos.c.m), func.max(grupos.c.m))
+                               .group_by(grupos.c.g).order_by(func.min(grupos.c.m))).all()
+    esperados = int((corte - inicio) / MINUTO) if corte > inicio else 0
+    sem_medicao, cursor = [], 0
+    for a, b in ilhas:
+        if a > cursor:
+            sem_medicao.append((inicio + cursor * MINUTO, inicio + a * MINUTO, a - cursor))
+        cursor = b + 1
+    if cursor < esperados:
+        sem_medicao.append((inicio + cursor * MINUTO, inicio + esperados * MINUTO, esperados - cursor))
+    servico = _montar(esperados, observados, observados - len(falhas), _intervalos(falhas), sem_medicao, parcial)
+    servico["sondagens_registradas"] = registros
+    servico["sondagens_adicionais_no_mesmo_minuto"] = registros - observados
+    return servico
+
+
+def _montar(esperados, observados, sucessos, falhas, sem_medicao, parcial):
     lacunas = esperados - observados
     inferior, superior = _pct(sucessos, esperados), _pct(sucessos + lacunas, esperados)
     if esperados == 0:
@@ -83,9 +134,6 @@ def _servico(minutos, inicio, corte, parcial):
         meta, motivo = False, None
     else:
         meta, motivo = None, "lacunas_de_monitoramento_impedem_concluir"
-    todos = [inicio + i * MINUTO for i in range(esperados)]
-    falhas = _intervalos([m for m in sorted(minutos) if not minutos[m]])
-    sem_medicao = _intervalos([m for m in todos if m not in minutos])
     return {
         "minutos_esperados": esperados, "minutos_observados": observados,
         "minutos_sucesso": sucessos, "minutos_falha": observados - sucessos,
@@ -110,21 +158,7 @@ def disponibilidade_mensal(mes, *, agora=None, intervalo_coleta_seg=None):
         raise ValueError("mês futuro")
     corte = min(fim, agora.replace(second=0, microsecond=0))  # só minutos completos
     parcial = corte < fim
-    V = VerificacaoSaude
-    minutos = {c: {} for c in ("API", "PAINEL")}
-    registros = {c: 0 for c in minutos}
-    for componente, instante, estado in (
-            V.query.with_entities(V.componente, V.verificada_em, V.estado)
-            .filter(V.verificada_em >= inicio, V.verificada_em < corte)):
-        if componente in minutos:
-            minuto = instante.astimezone(timezone.utc).replace(second=0, microsecond=0)
-            minutos[componente][minuto] = minutos[componente].get(minuto, True) and estado == "OK"
-            registros[componente] += 1
-    servicos = {}
-    for componente, grupo in minutos.items():
-        servicos[componente] = _servico(grupo, inicio, corte, parcial)
-        servicos[componente]["sondagens_registradas"] = registros[componente]
-        servicos[componente]["sondagens_adicionais_no_mesmo_minuto"] = registros[componente] - len(grupo)
+    servicos = {componente: _servico_no_banco(componente, inicio, corte, parcial) for componente in ("API", "PAINEL")}
     intervalo = intervalo_coleta_seg or current_app.config["GPS_COLLECTION_INTERVAL_SECONDS"]
     coleta = taxa_coleta(inicio, corte, intervalo)
     coleta["meta_percentual"] = float(META)

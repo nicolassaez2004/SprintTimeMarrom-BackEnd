@@ -179,7 +179,7 @@
   },
   "situacao": "PROVISORIA: sem semana real contínua; ritmo noturno não medido. Recalibrar quando houver 7 dias com cobertura ≥ 99%."
  },
- "recalibrado_em": "2026-11-28T00:45:13.363955+00:00",
+ "recalibrado_em": "2026-11-28T17:39:09.754324+00:00",
  "medicao_mes_real": {
   "pasta": "202605",
   "dias": [
@@ -508,6 +508,123 @@
   "registros_gps_5_anos": 26089604970,
   "armazenamento_registros_gps_5_anos_tb": 8.86,
   "ciclos_coleta_5_anos": 5258880,
-  "situacao": "RASTREAVEL_A_MEDICAO_REAL (semana real disponível: mês completo de maio/2026)"
+  "situacao": "CALIBRADA COM MÊS REAL EXTERNO (posições SPTrans de maio/2026, contadas como a coleta gravaria). A primeira semana contínua medida na PRÓPRIA plataforma ainda é pendente: recalibrar com --base quando houver 7 dias com cobertura ≥ 99%.",
+  "horizonte": {
+   "armazenamento_anos": 5,
+   "dias": 1826,
+   "consulta_us27_meses": 12,
+   "registros_gps_em_12_meses": 5215063425,
+   "nota": "US27 consulta até 12 meses de indicadores; os 5 anos são o horizonte de armazenamento dos brutos (US31)."
+  }
+ },
+ "medicao_base_atualizada": {
+  "executado_em": "2026-11-28T17:33:17.299133+00:00",
+  "desde_utc": "2026-11-17",
+  "acesso": "SESSION READ ONLY; só agregados de execucoes_coleta, lacunas_coleta e information_schema",
+  "dias": [
+   {
+    "dia": "2026-11-19",
+    "ciclos": 25,
+    "ciclos_ok": 24,
+    "ciclos_com_falha": 1,
+    "recebidos": 236580,
+    "novos_persistidos": 177691,
+    "primeiro_ciclo_utc": "2026-11-19T11:40:10.460240",
+    "ultimo_ciclo_utc": "2026-11-19T16:14:54.752229",
+    "cobertura_do_dia_pct": 0.87
+   },
+   {
+    "dia": "2026-11-23",
+    "ciclos": 66,
+    "ciclos_ok": 66,
+    "ciclos_com_falha": 0,
+    "recebidos": 681418,
+    "novos_persistidos": 496316,
+    "primeiro_ciclo_utc": "2026-11-23T13:20:07.945807",
+    "ultimo_ciclo_utc": "2026-11-23T14:01:48.356422",
+    "cobertura_do_dia_pct": 2.29
+   },
+   {
+    "dia": "2026-11-24",
+    "ciclos": 72,
+    "ciclos_ok": 70,
+    "ciclos_com_falha": 2,
+    "recebidos": 710191,
+    "novos_persistidos": 555081,
+    "primeiro_ciclo_utc": "2026-11-24T11:29:11.291735",
+    "ultimo_ciclo_utc": "2026-11-24T18:19:11.394678",
+    "cobertura_do_dia_pct": 2.5
+   }
+  ],
+  "por_hora": [
+   {
+    "hora_sp": 8,
+    "ciclos": 25,
+    "recebidos_medio": 11349,
+    "novos_medio": 9009
+   },
+   {
+    "hora_sp": 10,
+    "ciclos": 65,
+    "recebidos_medio": 10326,
+    "novos_medio": 7479
+   },
+   {
+    "hora_sp": 11,
+    "ciclos": 1,
+    "recebidos_medio": 10236,
+    "novos_medio": 10192
+   },
+   {
+    "hora_sp": 12,
+    "ciclos": 2,
+    "recebidos_medio": 9894,
+    "novos_medio": 8388
+   },
+   {
+    "hora_sp": 13,
+    "ciclos": 21,
+    "recebidos_medio": 9777,
+    "novos_medio": 7116
+   },
+   {
+    "hora_sp": 14,
+    "ciclos": 28,
+    "recebidos_medio": 9493,
+    "novos_medio": 7507
+   },
+   {
+    "hora_sp": 15,
+    "ciclos": 18,
+    "recebidos_medio": 9563,
+    "novos_medio": 7285
+   }
+  ],
+  "lacunas_por_causa": {
+   "PROCESSO_INTERROMPIDO": 4,
+   "OperationalError;PROCESSO_INTERROMPIDO": 2,
+   "PROCESSO_INTERROMPIDO;OperationalError": 2,
+   "SPTransRespostaInvalidaError": 1,
+   "OperationalError": 1
+  },
+  "tabelas": {
+   "execucoes_coleta": {
+    "linhas_estimadas": 162,
+    "dados_mb": 0.0,
+    "indices_mb": 0.0
+   },
+   "observacoes_tratadas": {
+    "linhas_estimadas": 12083,
+    "dados_mb": 10.5,
+    "indices_mb": 8.8
+   },
+   "registros_gps": {
+    "linhas_estimadas": 1179169,
+    "dados_mb": 239.8,
+    "indices_mb": 180.2
+   }
+  },
+  "dias_com_cobertura_continua": 0,
+  "semana_real_continua_existe": false
  }
 }

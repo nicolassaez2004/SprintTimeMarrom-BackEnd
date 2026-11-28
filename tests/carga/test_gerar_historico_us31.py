@@ -115,3 +115,54 @@ def test_recusa_mysql_sem_permissao_ou_remoto():
         gerar(create_engine("mysql+pymysql://u:p@127.0.0.1/us31_x"), LOTE)
     with pytest.raises(ValueError):
         gerar(create_engine("mysql+pymysql://u:p@banco.aivencloud.com/sptrans_dev"), LOTE, permitir=True)
+
+
+# --- Revisão US31-T02A: lotes, perfil horário, lacunas, estimativa e reprodução ----------------
+
+def test_lote_pequeno_nao_muda_o_conteudo_e_conferencia_ampliada_aprova(base):
+    """Gravar em lotes de 50 linhas (memória limitada) dá exatamente o mesmo lote de 5000."""
+    from dataclasses import replace
+
+    from scripts.gerar_historico import conferir, impressao_digital
+
+    manifesto = gerar(db.engine, replace(LOTE, lote=50), permitir=True)
+    digital = impressao_digital(db.engine)
+    conferencia = conferir(db.engine, manifesto)
+    assert conferencia["ok"], {k: v for k, v in conferencia["itens"].items() if not v["ok"]}
+    for chave in ("unicidade.prefixo_horario_repetido", "relacao.lacunas_sobrepostas",
+                  "relacao.ciclo_falha_sem_lacuna", "contagem.novos_persistidos_igual_brutos"):
+        assert chave in conferencia["itens"]
+    db.drop_all()
+    db.create_all()
+    assert gerar(db.engine, LOTE, permitir=True)["contagens"] == manifesto["contagens"]
+    assert impressao_digital(db.engine) == digital == conferencia["impressao_digital"]
+
+
+def test_perfil_horario_medido_e_lacunas_sem_sobreposicao():
+    import random
+    from datetime import datetime, timezone
+
+    from scripts.gerar_historico import PERFIL_HORARIO_MAIO_2026, _ciclos_do_dia, ativos
+
+    p = Parametros(veiculos=1000)
+    madrugada = datetime(2021, 12, 1, 5, 0, tzinfo=timezone.utc)   # 02:00 em São Paulo
+    pico = datetime(2021, 12, 1, 11, 0, tzinfo=timezone.utc)       # 08:00 em São Paulo
+    assert (ativos(p, madrugada), ativos(p, pico)) == (107, 1000)
+    assert ativos(Parametros(veiculos=1000, perfil_horario=None), madrugada) == 1000
+    assert max(PERFIL_HORARIO_MAIO_2026) == 1.0 and len(PERFIL_HORARIO_MAIO_2026) == 24
+    dia = datetime(2021, 12, 1, 3, tzinfo=timezone.utc)
+    for semente in range(50):  # muitas lacunas longas num dia: nunca se sobrepõem
+        _, lacunas = _ciclos_do_dia(Parametros(lacunas_por_dia=8, duracao_lacuna_min=180), dia,
+                                    dia.replace(day=2), random.Random(semente))
+        assert all(a[2] <= b[1] for a, b in zip(lacunas, lacunas[1:]))
+        assert len({lid for lid, *_ in lacunas}) == len(lacunas)
+
+
+def test_estimativa_antecipa_o_lote_sem_gravar(base):
+    from scripts.gerar_historico import estimar
+
+    previsto = estimar(LOTE)
+    real = gerar(db.engine, LOTE, permitir=True)["contagens"]
+    assert previsto["ciclos"] == real["execucoes_coleta"]
+    assert previsto["indicadores_operacionais"] == real["indicadores_operacionais"]
+    assert abs(previsto["registros_gps"] - real["registros_gps"]) / real["registros_gps"] < 0.15

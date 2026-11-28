@@ -43,7 +43,11 @@ def test_erro_nunca_conta_como_resposta_rapida():
 
 def test_decomposicao_sql_python_e_fila():
     r = resumo([medicao(1000, db=600, app=900)] * 20)
-    assert r["decomposicao_p95_ms"] == {"sql": 600, "python_montagem_e_json": 300, "fila_e_rede": 100}
+    assert r["decomposicao_p95_ms"] == {"sql": 600, "espera_conexao_pool": 0, "python_montagem_e_json": 300,
+                                        "fila_e_rede": 100}
+    com_pool = resumo([{**medicao(1000, db=600, app=900), "servidor": {"app": 900, "db": 600, "pool": 200}}] * 20)
+    assert com_pool["decomposicao_p95_ms"]["espera_conexao_pool"] == 200
+    assert com_pool["decomposicao_p95_ms"]["python_montagem_e_json"] == 100
 
 
 def usuarios(n, **kwargs):
@@ -77,3 +81,37 @@ def test_timeouts_nao_viram_falha_do_teste_por_amostra_pequena():
     resultado, motivos = classificar(resumo(travado), {"maximo": 10}, travado)
     assert resultado == "FALHA_DO_REQUISITO"
     assert not any(m.startswith("amostra menor") for m in motivos)
+
+
+# --- Revisão: conteúdo validado contra filtros e concorrência efetivamente obtida -------------
+
+def test_validador_confere_total_pagina_filtros_e_periodo():
+    import json
+    from datetime import datetime, timedelta, timezone
+
+    from tests.carga.cenario import validador
+
+    sp = timezone(timedelta(hours=-3))
+    dados = (datetime(2025, 11, 1, tzinfo=sp), datetime(2026, 11, 1, tzinfo=sp))
+    args = {"linha": "9000-27", "sentido": "ida", "tipo": "CUMPRIMENTO_VIAGENS", "page": 2, "page_size": 50,
+            "inicio": "2026-10-31T00:00:00-03:00", "fim": "2026-11-02T00:00:00-03:00"}  # último dia sem massa
+    item = {"linha": "9000-27", "sentido": "0", "tipo": "CUMPRIMENTO_VIAGENS", "parada": None,
+            "inicio": "2026-10-31T13:00:00-03:00", "fim": "2026-10-31T13:15:00-03:00"}
+    corpo = lambda total, itens: json.dumps({"paginacao": {"total": total}, "dados": itens}).encode()  # noqa: E731
+    validar = validador(args, dados)
+    assert validar(corpo(96, [item] * 46)) is None              # 96 janelas; página 2 com 46
+    assert validar(corpo(192, [item] * 50)).startswith("total")  # contou o dia sem massa
+    assert validar(corpo(96, [item] * 50)).startswith("itens")
+    assert validar(corpo(96, [{**item, "sentido": "1"}] * 46)) == "item fora dos filtros"
+    assert validar(corpo(96, [{**item, "inicio": "2026-10-30T23:45:00-03:00"}] * 46)) == "item fora do período"
+    assert validar(b"<html>").startswith("formato")
+
+
+def test_concorrencia_obtida_mede_requisicoes_em_voo():
+    from tests.carga.cenario import concorrencia
+
+    medicoes = [{"t": 0.0, "ms": 1000, "usuario": 0}, {"t": 0.5, "ms": 1000, "usuario": 1},
+                {"t": 3.0, "ms": 500, "usuario": 0}]
+    r = concorrencia(medicoes, 0, 4)
+    assert r["em_voo_maximo"] == 2 and r["usuarios_com_consultas"] == 2
+    assert r["em_voo_media"] == 0.62 and r["vazao_req_s"] == 0.75   # (1+1+0,5) s ÷ 4 s

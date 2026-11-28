@@ -348,7 +348,8 @@ def test_cadeia_de_migracoes_tem_uma_cabeca_e_preserva_a_us12():
     from alembic.script import ScriptDirectory
 
     scripts = ScriptDirectory(str(Path(__file__).resolve().parents[2] / "migrations"))
-    assert scripts.get_heads() == ["us27_0030"]  # US27-T03: índice de cobertura das séries
+    assert scripts.get_heads() == ["us27_0031"]  # revisão US27/US30: índices do painel de saúde
+    assert scripts.get_revision("us27_0031").down_revision == "us27_0030"
     assert scripts.get_revision("us27_0030").down_revision == "us28_0029"
     assert scripts.get_revision("us28_0029").down_revision == "us28_0028"
     assert scripts.get_revision("us28_0028").down_revision == "us21_0027"

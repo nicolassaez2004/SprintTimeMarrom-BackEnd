@@ -44,7 +44,8 @@ def _falhas_coleta(linha, inicio, fim):
             "percentual_falhas": 0.0, "situacao": "COMPLETA", "motivo": None, "lacunas": []}
 
 
-def carregar(conexao, inicio, fim, *, n_linhas=20, linhas_com_parada=4, paradas_por_linha=3, semente=27):
+def carregar(conexao, inicio, fim, *, n_linhas=20, linhas_com_parada=4, paradas_por_linha=3, semente=27,
+            com_ciclos=True):
     """Grava a massa em [inicio, fim) usando a conexão PyMySQL (autocommit). Idempotente."""
     aleatorio = random.Random(semente)
     t0 = time.perf_counter()
@@ -69,7 +70,8 @@ def carregar(conexao, inicio, fim, *, n_linhas=20, linhas_com_parada=4, paradas_
                         "VALUES (%s,%s,%s,%s,%s)", todas_paradas)
 
         # Ciclos de coleta: um a cada 30 s em todo o período.
-        ciclos, n_ciclos, t = [], 0, inicio
+        # ``com_ciclos=False``: a base já tem seus ciclos (ex.: US28-T04) e não deve duplicá-los.
+        ciclos, n_ciclos, t = [], 0, inicio if com_ciclos else fim
         while t < fim:
             c = _naive(t)
             ciclos.append(("OLHO_VIVO", c, c, c + timedelta(seconds=2), "OK", 1, 11000, 7500,
@@ -128,4 +130,36 @@ def carregar(conexao, inicio, fim, *, n_linhas=20, linhas_com_parada=4, paradas_
         gravar()
     return {"reaproveitada": False, "semente": semente, "linhas": n_linhas, "linhas_com_paradas": linhas_com_parada,
             "paradas_por_linha": paradas_por_linha, "ciclos_coleta": n_ciclos, "indicadores": total,
+            "segundos_carga": round(time.perf_counter() - t0, 1)}
+
+
+def carregar_sondagens(conexao, inicio, fim, *, semente=30):
+    """Sondagens do painel de saúde (US30): API e PAINEL a cada minuto em [inicio, fim), com
+    0,2% de falhas e o monitor parado 1 h a cada 10 dias (lacuna de monitoramento). Idempotente.
+    SINTÉTICAS: ``alvo`` = 'sintetico-us27'."""
+    aleatorio = random.Random(semente)
+    t0 = time.perf_counter()
+    with conexao.cursor() as cur:
+        cur.execute("SELECT COUNT(*) FROM verificacoes_saude WHERE alvo='sintetico-us27'")
+        if cur.fetchone()[0]:
+            return {"reaproveitada": True}
+        lote, total, t, n = [], 0, inicio, 0
+        while t < fim:
+            if n % (10 * 1440) >= 60:  # 1 h sem monitor a cada 10 dias
+                for componente in ("API", "PAINEL"):
+                    falha = aleatorio.random() < 0.002
+                    lote.append((f"s27-{componente[0]}-{n:09d}", componente, _naive(t + timedelta(seconds=5)),
+                                 "INDISPONIVEL" if falha else "OK", aleatorio.randint(40, 400),
+                                 503 if falha else 200, "HTTP_ERRO" if falha else "OK", "sintetico-us27"))
+            if len(lote) >= 20000:
+                cur.executemany("INSERT INTO verificacoes_saude (id, componente, verificada_em, estado, latencia_ms, "
+                                "status_http, detalhe, alvo) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)", lote)
+                total, lote = total + len(lote), []
+            t += timedelta(minutes=1)
+            n += 1
+        if lote:
+            cur.executemany("INSERT INTO verificacoes_saude (id, componente, verificada_em, estado, latencia_ms, "
+                            "status_http, detalhe, alvo) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)", lote)
+            total += len(lote)
+    return {"reaproveitada": False, "semente": semente, "sondagens": total,
             "segundos_carga": round(time.perf_counter() - t0, 1)}

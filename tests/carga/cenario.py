@@ -26,6 +26,7 @@ Resultado e código de saída (T04):
 """
 import argparse
 from collections import Counter
+import hashlib
 from datetime import datetime, timedelta, timezone
 import http.client
 import importlib.metadata
@@ -105,12 +106,14 @@ def volume(url):
         n, a, b = cur.fetchone()
         cur.execute("SELECT COUNT(*) FROM execucoes_coleta")
         ciclos = cur.fetchone()[0]
+        cur.execute("SELECT COUNT(*) FROM verificacoes_saude")
+        sondagens = cur.fetchone()[0]
         cur.execute("SELECT table_name, table_rows, ROUND((data_length+index_length)/1048576,1) "
                     "FROM information_schema.tables WHERE table_schema=DATABASE() "
-                    "AND table_name IN ('indicadores_operacionais','execucoes_coleta')")
+                    "AND table_name IN ('indicadores_operacionais','execucoes_coleta','verificacoes_saude')")
         tabelas = {t: {"linhas_estimadas": r, "mb_dados_indices": float(m)} for t, r, m in cur.fetchall()}
     return {"indicadores_operacionais": n, "de": a.isoformat() if a else None, "ate": b.isoformat() if b else None,
-            "execucoes_coleta": ciclos, "tabelas": tabelas}
+            "execucoes_coleta": ciclos, "verificacoes_saude": sondagens, "tabelas": tabelas}
 
 
 def status_mysql(url):
@@ -127,7 +130,7 @@ def versoes(url):
         versao, pool, conexoes, isolamento = cur.fetchone()
     commit = subprocess.run(["git", "-C", str(RAIZ), "rev-parse", "HEAD"], capture_output=True, text=True)
     branch = subprocess.run(["git", "-C", str(RAIZ), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True)
-    sujo = subprocess.run(["git", "-C", str(RAIZ), "status", "--porcelain", "--", "app", "migrations"],
+    sujo = subprocess.run(["git", "-C", str(RAIZ), "status", "--porcelain", "--", *CAMINHOS_VERSAO],
                           capture_output=True, text=True)
     pacotes = {}
     for nome in ("Flask", "Flask-SQLAlchemy", "SQLAlchemy", "PyMySQL", "waitress"):
@@ -137,12 +140,50 @@ def versoes(url):
             pacotes[nome] = None
     return {
         "sistema": {"commit": commit.stdout.strip() or None, "branch": branch.stdout.strip() or None,
-                    "app_ou_migracoes_alterados_sem_commit": bool(sujo.stdout.strip())},
+                    "app_ou_migracoes_alterados_sem_commit": bool(sujo.stdout.strip()),
+                    "alteracoes_locais": alteracoes_locais()},
+        "pool": configuracao_pool(url),
         "mysql": {"versao": versao, "innodb_buffer_pool_mb": int(pool) // 1048576, "max_connections": conexoes,
                   "isolamento": isolamento, "host": "local (127.0.0.1), base isolada"},
         "python": platform.python_version(), "pacotes": pacotes, "so": platform.platform(),
         "cpu_logicas": psutil.cpu_count(), "memoria_gb": round(psutil.virtual_memory().total / 2**30, 1),
     }
+
+
+CAMINHOS_VERSAO = ("app", "migrations", "tests/carga")
+
+
+def alteracoes_locais():
+    """Identifica o código medido além do commit: arquivos alterados e SHA-256 do patch
+    (``git diff HEAD`` + arquivos novos não rastreados). Só código; ``.env`` fica fora."""
+    git = ["git", "-C", str(RAIZ)]
+    diff = subprocess.run([*git, "diff", "HEAD", "--binary", "--", *CAMINHOS_VERSAO], capture_output=True,
+                          check=True).stdout
+    novos = sorted(subprocess.run([*git, "ls-files", "--others", "--exclude-standard", "--", *CAMINHOS_VERSAO],
+                                  capture_output=True, text=True, check=True).stdout.split())
+    novos = [n for n in novos if "__pycache__" not in n]
+    alterados = subprocess.run([*git, "diff", "HEAD", "--name-only", "--", *CAMINHOS_VERSAO],
+                               capture_output=True, text=True, check=True).stdout.split()
+    if not diff and not novos:
+        return None
+    resumo = hashlib.sha256(diff)
+    for nome in novos:
+        resumo.update(nome.encode() + b"\0" + (RAIZ / nome).read_bytes())
+    return {"arquivos_alterados": alterados, "arquivos_novos": novos, "patch_sha256": resumo.hexdigest(),
+            "como_reproduzir": "git diff HEAD --binary -- app migrations tests/carga (+ arquivos novos listados)"}
+
+
+def configuracao_pool(url):
+    """Pool real da aplicação (o mesmo create_app do servidor), sem abrir conexões."""
+    from app import create_app, db
+
+    app = create_app({"SQLALCHEMY_DATABASE_URI": url.render_as_string(hide_password=False), "MYSQL_SSL_CA": None})
+    with app.app_context():
+        pool = db.engine.pool
+        return {"classe": type(pool).__name__, "pool_size": pool.size(), "max_overflow": pool._max_overflow,
+                "pool_timeout_s": pool._timeout, "maximo_por_processo": pool.size() + pool._max_overflow,
+                "read_timeout_s": db.engine.url.query.get("read_timeout")
+                or app.config["SQLALCHEMY_ENGINE_OPTIONS"]["connect_args"].get("read_timeout")}
 
 
 def zerar_digests(url):
@@ -195,7 +236,7 @@ def iniciar_api(url, porta, threads, log):
     raise FalhaDoTeste("O servidor WSGI não respondeu antes da carga")
 
 
-def pedir(porta, caminho, ip, timeout=30):
+def pedir(porta, caminho, ip, timeout=30, validar=None):
     t0 = time.perf_counter()
     conexao = http.client.HTTPConnection("127.0.0.1", porta, timeout=timeout)
     try:
@@ -210,7 +251,12 @@ def pedir(porta, caminho, ip, timeout=30):
                 tempos[nome] = float(resto[4:])
             elif resto.startswith("desc="):
                 tempos[nome] = int(resto[5:].strip('"'))
-        return {"status": resposta.status, "ms": round(ms, 1), "bytes": len(corpo), "servidor": tempos}
+        resultado = {"status": resposta.status, "ms": round(ms, 1), "bytes": len(corpo), "servidor": tempos}
+        if validar and resposta.status == 200:
+            motivo = validar(corpo)
+            if motivo:  # 200 com conteúdo errado não é resposta atendida
+                resultado.update(status="RESPOSTA_INVALIDA", motivo=motivo)
+        return resultado
     except OSError as erro:
         return {"status": type(erro).__name__, "ms": round((time.perf_counter() - t0) * 1000, 1), "bytes": 0,
                 "servidor": {}}
@@ -224,6 +270,38 @@ def meia_noite_sp(dia):
     from app.core.tempo import FUSO
 
     return datetime.combine(dia, datetime.min.time(), FUSO).isoformat()
+
+
+def janelas_esperadas(inicio, fim, dados):
+    a, b = max(datetime.fromisoformat(inicio), dados[0]), min(datetime.fromisoformat(fim), dados[1])
+    return max(0, int((b - a) // massa.JANELA))
+
+
+def validador(args, dados):
+    """Confere a resposta contra os filtros e a massa: total, tamanho da página e cada item
+    (linha, sentido, tipo, parada e período). Devolve o motivo da divergência ou ``None``."""
+    total = janelas_esperadas(args["inicio"], args["fim"], dados)
+    pagina = max(0, min(args["page_size"], total - (args.get("page", 1) - 1) * args["page_size"]))
+    sentido = {"ida": "0", "volta": "1"}.get(args["sentido"], args["sentido"])
+    inicio, fim = datetime.fromisoformat(args["inicio"]), datetime.fromisoformat(args["fim"])
+
+    def validar(corpo):
+        try:
+            resposta = json.loads(corpo)
+            if resposta["paginacao"]["total"] != total:
+                return f"total {resposta['paginacao']['total']} != {total}"
+            if len(resposta["dados"]) != pagina:
+                return f"itens {len(resposta['dados'])} != {pagina}"
+            for item in resposta["dados"]:
+                if (item["linha"], item["sentido"], item["tipo"], item["parada"]) != (
+                        args["linha"], sentido, args["tipo"], args.get("parada")):
+                    return "item fora dos filtros"
+                if not (inicio <= datetime.fromisoformat(item["inicio"]) and datetime.fromisoformat(item["fim"]) <= fim):
+                    return "item fora do período"
+        except (ValueError, KeyError, TypeError) as erro:
+            return f"formato: {type(erro).__name__}"
+        return None
+    return validar
 
 
 def consulta_painel(aleatorio, linhas, com_parada, fim_dados, dias_historico=365):
@@ -246,7 +324,7 @@ def consulta_painel(aleatorio, linhas, com_parada, fim_dados, dias_historico=365
     from urllib.parse import urlencode
 
     return "/series?" + urlencode(args), {"rota": "/series", "dias": dias, "pagina": pagina,
-                                          "por_parada": parada is not None}
+                                          "por_parada": parada is not None}, args
 
 
 def consulta_api(aleatorio, linhas, com_parada, fim_dados, dias_historico=365):
@@ -260,7 +338,45 @@ def consulta_api(aleatorio, linhas, com_parada, fim_dados, dias_historico=365):
     args = {"linha": linha, "tipo": aleatorio.choice([t for t, _ in massa.POR_LINHA]),
             "sentido": aleatorio.choice(("0", "1")), "page_size": 100,
             "inicio": meia_noite_sp(primeiro), "fim": meia_noite_sp(ultimo + timedelta(days=1))}
-    return "/indicadores?" + urlencode(args), {"rota": "/indicadores", "dias": dias, "pagina": 1, "por_parada": False}
+    return "/indicadores?" + urlencode(args), {"rota": "/indicadores", "dias": dias, "pagina": 1,
+                                               "por_parada": False}, args
+
+
+def consulta_saude(aleatorio, linhas, com_parada, fim_dados, dias_historico=365):
+    """Painel público de saúde (US30): um mês encerrado da massa, como o seletor de mês do painel."""
+    from app.core.tempo import FUSO
+
+    ultimo = fim_dados.astimezone(FUSO).replace(day=1) - timedelta(days=1)
+    meses = []
+    for _ in range(max(1, dias_historico // 31)):
+        meses.append(ultimo.strftime("%Y-%m"))
+        ultimo = ultimo.replace(day=1) - timedelta(days=1)
+    mes = aleatorio.choice(meses)
+    return f"/api/saude?mes={mes}", {"rota": "/api/saude", "dias": 30, "pagina": 1, "por_parada": False}, {"mes": mes}
+
+
+def validador_saude(args):
+    """Mês pedido, encerrado, com as três séries coerentes: minutos e ciclos esperados cobertos."""
+    def validar(corpo):
+        try:
+            r = json.loads(corpo)
+            if r["mes"] != args["mes"] or r["mes_parcial"] is not False or set(r["servicos"]) != {"API", "PAINEL", "COLETA"}:
+                return "saúde: mês ou serviços divergentes"
+            for chave in ("API", "PAINEL"):
+                s = r["servicos"][chave]
+                if s["minutos_observados"] + s["minutos_sem_medicao"] != s["minutos_esperados"] or not s["minutos_observados"]:
+                    return f"saúde: minutos de {chave} incoerentes"
+            if r["servicos"]["COLETA"]["ciclos_registrados"] != r["servicos"]["COLETA"]["ciclos_esperados"]:
+                return "saúde: ciclos da massa não contados"
+        except (ValueError, KeyError, TypeError) as erro:
+            return f"formato: {type(erro).__name__}"
+        return None
+    return validar
+
+
+# Mistura do painel: /series 72%, /indicadores 18%, /api/saude 10% (revisão: o painel de saúde
+# também é público e não estava no cenário original de 80/20).
+MISTURA = ((0.72, consulta_painel), (0.90, consulta_api), (1.0, consulta_saude))
 
 
 class Carga:
@@ -269,6 +385,7 @@ class Carga:
         self.porta, self.usuarios, self.duracao, self.aquecimento = porta, usuarios, duracao, aquecimento
         self.linhas, self.com_parada, self.fim_dados, self.semente = linhas, com_parada, fim_dados, semente
         self.dias_historico = dias_historico
+        self.dados = (fim_dados - timedelta(days=dias_historico), fim_dados)  # massa: 12 meses até fim_dados
         self.medicoes, self._lock, self.parar = [], threading.Lock(), threading.Event()
 
     def _usuario(self, n):
@@ -276,10 +393,13 @@ class Carga:
         ip = f"10.27.{n // 250}.{n % 250 + 1}"
         self.parar.wait(aleatorio.uniform(0, 2))  # chegadas espalhadas
         while not self.parar.is_set():
-            gerar = consulta_painel if aleatorio.random() < 0.8 else consulta_api
-            caminho, descricao = gerar(aleatorio, self.linhas, self.com_parada, self.fim_dados, self.dias_historico)
+            sorteio = aleatorio.random()
+            gerar = next(f for limite, f in MISTURA if sorteio < limite)
+            caminho, descricao, args = gerar(aleatorio, self.linhas, self.com_parada, self.fim_dados,
+                                             self.dias_historico)
+            validar = validador_saude(args) if gerar is consulta_saude else validador(args, self.dados)
             inicio = time.monotonic()
-            resultado = pedir(self.porta, caminho, ip)
+            resultado = pedir(self.porta, caminho, ip, validar=validar)
             with self._lock:
                 self.medicoes.append({"t": round(inicio - self.t0, 2), "usuario": n, **descricao, "url": caminho,
                                       **resultado})
@@ -359,8 +479,9 @@ def resumo(medicoes):
     piores = [m["ms"] if ok(m) else math.inf for m in medicoes]
     servidor = [m for m in medicoes if "app" in m["servidor"]]
     db_ms = [m["servidor"].get("db", 0) for m in servidor]
-    python_ms = [m["servidor"]["app"] - m["servidor"].get("db", 0) for m in servidor]
+    python_ms = [m["servidor"]["app"] - m["servidor"].get("db", 0) - m["servidor"].get("pool", 0) for m in servidor]
     fila_ms = [m["ms"] - m["servidor"]["app"] for m in servidor]
+    pool_ms = [m["servidor"].get("pool", 0) for m in servidor]
     return {
         "consultas": len(medicoes), "sucesso_2xx": sum(ok(m) for m in medicoes),
         "erros": len(medicoes) - sum(ok(m) for m in medicoes),
@@ -368,11 +489,32 @@ def resumo(medicoes):
         "p50_ms": percentil(tempos, 50), "p95_ms": percentil(tempos, 95), "p99_ms": percentil(tempos, 99),
         "max_ms": max(tempos) if tempos else None,
         "p95_ms_com_erros_como_infinito": percentil(piores, 95), "p99_ms_com_erros_como_infinito": percentil(piores, 99),
-        "decomposicao_p95_ms": {"sql": percentil(db_ms, 95), "python_montagem_e_json": percentil(python_ms, 95),
+        "decomposicao_p95_ms": {"sql": percentil(db_ms, 95), "espera_conexao_pool": percentil(pool_ms, 95),
+                                "python_montagem_e_json": percentil(python_ms, 95),
                                 "fila_e_rede": percentil(fila_ms, 95)},
+        "espera_conexao_pool_max_ms": max(pool_ms) if pool_ms else None,
+        "conexoes_pool_em_uso_max": max((m["servidor"].get("conexoes", 0) for m in servidor), default=None),
+        "respostas_invalidas": [m.get("motivo") for m in medicoes if m["status"] == "RESPOSTA_INVALIDA"][:5],
         "sql_por_requisicao_p95": percentil([m["servidor"].get("sql", 0) for m in servidor], 95),
         "bytes_p95": percentil([m["bytes"] for m in medicoes], 95),
     }
+
+
+def concorrencia(medicoes, de, ate):
+    """Requisições simultâneas em voo no intervalo medido (média ponderada pelo tempo e máximo),
+    vazão e usuários distintos: o que o ensaio de fato obteve, não o configurado."""
+    eventos = sorted([(max(m["t"], de), 1) for m in medicoes] + [(min(m["t"] + m["ms"] / 1000, ate), -1)
+                                                                   for m in medicoes])
+    atual = maximo = 0
+    area, anterior = 0.0, de
+    for instante, delta in eventos:
+        area += atual * (instante - anterior)
+        atual += delta
+        maximo = max(maximo, atual)
+        anterior = instante
+    return {"em_voo_media": round(area / (ate - de), 2) if ate > de else None, "em_voo_maximo": maximo,
+            "vazao_req_s": round(len(medicoes) / (ate - de), 2) if ate > de else None,
+            "usuarios_com_consultas": len({m["usuario"] for m in medicoes})}
 
 
 def agrupar(medicoes, chave):
@@ -437,6 +579,7 @@ def executar(url, *, usuarios=50, duracao=180, aquecimento=20, threads=16, rotul
         inicio_dados = datetime(2025, 11, 1, tzinfo=FUSO)
         with conectar(url) as c:
             relatorio["massa"] = massa.carregar(c, inicio_dados, fim_dados, n_linhas=n_linhas)
+            relatorio["massa_sondagens"] = massa.carregar_sondagens(c, inicio_dados, fim_dados)
         relatorio["volume"] = volume(url)
         relatorio["ambiente"] = versoes(url)
     except FalhaDoTeste:
@@ -473,12 +616,18 @@ def executar(url, *, usuarios=50, duracao=180, aquecimento=20, threads=16, rotul
     relatorio.update({
         "cenario": {"usuarios": usuarios, "duracao_s": duracao, "aquecimento_s": aquecimento,
                     "pausa_entre_consultas_s": [1.2, 2.2], "periodos_dias": PERIODOS_DIAS,
-                    "mistura": "80% painel /series (25% por parada; 20% páginas 2–20), 20% API /indicadores",
+                    "mistura": "72% painel /series (25% por parada; 20% páginas 2–20), 18% API /indicadores, "
+                               "10% painel de saúde /api/saude (mês encerrado)",
                     "servidor": f"waitress, {threads} threads, 1 processo", "semente": semente,
-                    "pool_sqlalchemy": "padrão do Flask-SQLAlchemy (pool_size 5 + overflow 10 por processo)",
+                    "pool_sqlalchemy": "ver ambiente.pool (lido do create_app real)",
+                    "modelo_de_carga": "fechado: 50 usuários, cada um espera a resposta e pausa 1,2–2,2 s antes "
+                                       "da próxima consulta (não é taxa fixa de requisições por segundo)",
+                    "validacao": "cada 200 é conferida contra filtros e massa (total, página, linha, sentido, "
+                                 "tipo, parada, período); divergência conta como erro RESPOSTA_INVALIDA",
                     "cache": "aplicação sem cache; buffer pool InnoDB do MySQL"},
         "resultado": resultado, "motivos": motivos,
         "geral": geral,
+        "concorrencia_obtida": concorrencia(estaveis, aquecimento, aquecimento + duracao),
         "aquecimento": resumo([m for m in medicoes if m["t"] < aquecimento]),
         "por_rota": agrupar(estaveis, lambda m: m["rota"]),
         "por_periodo_dias": agrupar([m for m in estaveis if m["rota"] == "/series"], lambda m: m["dias"]),
