@@ -37,21 +37,25 @@ def _mysql(url_texto, ca):
     return conexao, url
 
 
-def medicao_base(conexao):
+def medicao_base(conexao, desde="1970-01-01"):
+    """Agregados da coleta real a partir de ``desde`` (UTC), só leitura."""
     with conexao.cursor() as cur:
         cur.execute("SELECT DATE(CONVERT_TZ(iniciada_em,'+00:00','-03:00')) dia, COUNT(*), SUM(estado='OK'), "
                     "SUM(estado<>'OK'), COALESCE(SUM(recebidos),0), COALESCE(SUM(novos_persistidos),0), "
-                    "MIN(iniciada_em), MAX(iniciada_em) FROM execucoes_coleta GROUP BY dia ORDER BY dia")
+                    "MIN(iniciada_em), MAX(iniciada_em) FROM execucoes_coleta WHERE iniciada_em >= %s "
+                    "GROUP BY dia ORDER BY dia", (desde,))
         dias = [{"dia": str(d), "ciclos": c, "ciclos_ok": int(ok or 0), "ciclos_com_falha": int(f or 0),
                  "recebidos": int(r), "novos_persistidos": int(n),
                  "primeiro_ciclo_utc": a.isoformat() if a else None, "ultimo_ciclo_utc": b.isoformat() if b else None,
                  "cobertura_do_dia_pct": round(100 * c / CICLOS_DIA, 2)}
                 for d, c, ok, f, r, n, a, b in cur.fetchall()]
         cur.execute("SELECT HOUR(CONVERT_TZ(iniciada_em,'+00:00','-03:00')) h, COUNT(*), AVG(recebidos), "
-                    "AVG(novos_persistidos) FROM execucoes_coleta WHERE estado='OK' GROUP BY h ORDER BY h")
+                    "AVG(novos_persistidos) FROM execucoes_coleta WHERE estado='OK' AND iniciada_em >= %s "
+                    "GROUP BY h ORDER BY h", (desde,))
         por_hora = [{"hora_sp": h, "ciclos": c, "recebidos_medio": round(float(r or 0)), "novos_medio": round(float(n or 0))}
                     for h, c, r, n in cur.fetchall()]
-        cur.execute("SELECT causa, COUNT(*) FROM lacunas_coleta GROUP BY causa ORDER BY 2 DESC")
+        cur.execute("SELECT causa, COUNT(*) FROM lacunas_coleta WHERE inicio >= %s GROUP BY causa ORDER BY 2 DESC",
+                    (desde,))
         lacunas = {str(c): n for c, n in cur.fetchall()}
         cur.execute("SELECT table_name, table_rows, data_length, index_length FROM information_schema.tables "
                     "WHERE table_schema=DATABASE() AND table_name IN ('registros_gps','observacoes_tratadas',"
@@ -131,7 +135,13 @@ def projetar_com_mes_real(mes, bytes_por_registro):
             "registros_gps_por_dia": por_dia, "registros_gps_5_anos": total,
             "armazenamento_registros_gps_5_anos_tb": round(total * bytes_por_registro / 2**40, 2)
             if bytes_por_registro else None, "ciclos_coleta_5_anos": CICLOS_DIA * DIAS_5_ANOS,
-            "situacao": "RASTREAVEL_A_MEDICAO_REAL (semana real disponível: mês completo de maio/2026)"}
+            "situacao": ("CALIBRADA COM MÊS REAL EXTERNO (posições SPTrans de maio/2026, contadas como a coleta "
+                         "gravaria). A primeira semana contínua medida na PRÓPRIA plataforma ainda é pendente: "
+                         "recalibrar com --base quando houver 7 dias com cobertura ≥ 99%."),
+            "horizonte": {"armazenamento_anos": 5, "dias": DIAS_5_ANOS,
+                          "consulta_us27_meses": 12, "registros_gps_em_12_meses": por_dia * 365,
+                          "nota": "US27 consulta até 12 meses de indicadores; os 5 anos são o horizonte de "
+                                  "armazenamento dos brutos (US31)."}}
 
 
 def projetar(base, amostra):
@@ -167,6 +177,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base", default=os.getenv("DATABASE_URL"), help="MySQL da coleta (somente leitura)")
     parser.add_argument("--ca", default=os.getenv("MYSQL_SSL_CA"))
+    parser.add_argument("--desde", default="1970-01-01",
+                        help="Limita a leitura agregada da base a ciclos a partir desta data UTC (AAAA-MM-DD)")
+    parser.add_argument("--so-base", action="store_true",
+                        help="Só a medição agregada da base (sem amostra SQLite), anexada a --anterior")
     parser.add_argument("--amostra-sqlite", type=Path, help="Coleta real contínua (SQLite)")
     parser.add_argument("--mes-parquet", type=Path, help="Pasta com um mês real de posições (um Parquet por dia)")
     parser.add_argument("--anterior", type=Path,
@@ -176,6 +190,21 @@ def main(argv=None):
     if args.anterior:
         relatorio = json.loads(args.anterior.read_text(encoding="utf-8"))
         relatorio["recalibrado_em"] = datetime.now(timezone.utc).isoformat()
+        if "medicao_mes_real" in relatorio and not args.mes_parquet:  # mesma conta, sem reler o mês
+            relatorio["projecao_recalibrada"] = projetar_com_mes_real(
+                relatorio["medicao_mes_real"], relatorio["projecao"]["bytes_por_registro_mysql_medidos"])
+        if args.so_base:  # nova leitura agregada e somente leitura da coleta real, no período pedido
+            conexao, url = _mysql(args.base, args.ca)
+            with conexao:
+                base = medicao_base(conexao, args.desde)
+            continuos = [d for d in base["dias"] if d["cobertura_do_dia_pct"] >= 99]
+            relatorio["medicao_base_atualizada"] = {
+                "executado_em": datetime.now(timezone.utc).isoformat(), "desde_utc": args.desde,
+                "acesso": "SESSION READ ONLY; só agregados de execucoes_coleta, lacunas_coleta e information_schema",
+                **base, "dias_com_cobertura_continua": len(continuos),
+                "semana_real_continua_existe": len(continuos) >= 7}
+    elif args.so_base:
+        parser.error("--so-base exige --anterior")
     elif args.amostra_sqlite:
         relatorio = _medir(args)
     else:

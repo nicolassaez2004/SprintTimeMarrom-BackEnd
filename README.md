@@ -1,5 +1,12 @@
 # SprintTimeMarrom-BackEnd
 
+## Revisão US21/US27/US28/US30/US31 (28/11/2026)
+
+Parecer: [docs/reviews/us21-us27-us28-us30-us31.md](docs/reviews/us21-us27-us28-us30-us31.md).
+A migração `us27_0031` cria os índices de cobertura do `/saude`. Medições: carga da US27
+([desempenho/US27.md](docs/desempenho/US27.md)), extração da US28 ([US28-T04](docs/US28-T04.md))
+e volume da US31 ([desempenho/US31-T01.md](docs/desempenho/US31-T01.md)).
+
 ## Revisão US19/US20/US21/US30 (27/11/2026)
 
 Parecer por tarefa: [docs/reviews/us19-us20-us21-us30.md](docs/reviews/us19-us20-us21-us30.md).

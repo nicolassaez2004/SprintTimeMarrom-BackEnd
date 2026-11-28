@@ -32,6 +32,9 @@ from collections import Counter
 from datetime import timedelta, timezone
 from decimal import Decimal
 
+from sqlalchemy import case, func, or_
+
+from app import db
 from app.models import ExecucaoColeta
 
 CATEGORIAS = ("sucesso", "falha_propria", "falha_fonte", "indeterminada")
@@ -81,16 +84,34 @@ def ciclos_no_periodo(inicio, corte):
     return [c for c in linhas if inicio <= (c.prevista_em or c.iniciada_em) < corte]
 
 
+def _filtro_periodo(inicio, corte):
+    """Mesmo critério de ``ciclos_no_periodo``, aplicado no banco."""
+    E = ExecucaoColeta
+    referencia = func.coalesce(E.prevista_em, E.iniciada_em)
+    return (E.fonte == "OLHO_VIVO", E.iniciada_em >= inicio - _FOLGA, E.iniciada_em < corte + _FOLGA,
+            referencia >= inicio, referencia < corte)
+
+
 def taxa_coleta(inicio, corte, intervalo_seg):
-    """Componentes e percentuais da coleta em ``[inicio, corte)`` (UTC)."""
-    ciclos = ciclos_no_periodo(inicio, corte)
-    contagem, regras = Counter(), Counter()
-    for ciclo in ciclos:
+    """Componentes e percentuais da coleta em ``[inicio, corte)`` (UTC).
+
+    Revisão US27/US30: contagens no banco; só os ciclos que não são OK (poucos) voltam ao Python
+    para a classificação. Antes, um mês trazia ≈ 88 mil linhas por consulta."""
+    E = ExecucaoColeta
+    filtro = _filtro_periodo(inicio, corte)
+    ok = E.estado == "OK"
+    registrados, sucessos, sem_veiculos, com_prevista, previstas = db.session.execute(
+        db.select(func.count(), func.coalesce(func.sum(case((ok, 1), else_=0)), 0),
+                  func.coalesce(func.sum(case((ok & (E.recebidos == 0), 1), else_=0)), 0),
+                  func.count(E.prevista_em), func.count(func.distinct(E.prevista_em))).where(*filtro)).one()
+    contagem, regras = Counter(sucesso=int(sucessos)), Counter({"estado_ok": int(sucessos)} if sucessos else {})
+    for ciclo in db.session.execute(db.select(E.estado, E.erro).where(*filtro, or_(E.estado.is_(None), ~ok))):
         categoria, regra = classificar_ciclo(ciclo)
         contagem[categoria] += 1
         regras[regra] += 1
+    lacunas = db.session.execute(db.select(E.lacuna_id).where(*filtro, E.lacuna_id.is_not(None))
+                                 .distinct()).scalars().all()
     esperados = int((corte - inicio).total_seconds() // intervalo_seg) if corte > inicio else 0
-    registrados = len(ciclos)
     nao_registrados = max(0, esperados - registrados)
     denominador = esperados - contagem["falha_fonte"]
     indeterminados = contagem["indeterminada"] + nao_registrados
@@ -99,20 +120,19 @@ def taxa_coleta(inicio, corte, intervalo_seg):
         motivo = "periodo_sem_ciclos_esperados"
     elif denominador <= 0:
         motivo = "todos_os_ciclos_esperados_tiveram_falha_da_fonte"
-    previstas = Counter(c.prevista_em for c in ciclos if c.prevista_em is not None)
     return {
         "intervalo_configurado_seg": intervalo_seg,
         "ciclos_esperados": esperados, "ciclos_registrados": registrados,
         "ciclos_nao_registrados": nao_registrados,
         "ciclos_registrados_alem_do_esperado": max(0, registrados - esperados),
-        "ciclos_com_prevista_em_repetida": sum(n - 1 for n in previstas.values() if n > 1),
+        "ciclos_com_prevista_em_repetida": com_prevista - previstas,
         "sucessos": contagem["sucesso"], "falhas_proprias": contagem["falha_propria"],
         "falhas_fonte_excluidas": contagem["falha_fonte"],
         "indeterminados_registrados": contagem["indeterminada"],
         "indeterminados_total": indeterminados,
-        "sucessos_sem_veiculos": sum(1 for c in ciclos if c.estado == "OK" and c.recebidos == 0),
+        "sucessos_sem_veiculos": int(sem_veiculos),
         "regras_aplicadas": dict(sorted(regras.items())),
-        "lacunas_vinculadas": sorted({c.lacuna_id for c in ciclos if c.lacuna_id}),
+        "lacunas_vinculadas": sorted(lacunas),
         "numerador": contagem["sucesso"], "denominador": max(denominador, 0),
         "percentual": _pct(contagem["sucesso"], denominador) if denominador > 0 else None,
         "percentual_maximo": (_pct(contagem["sucesso"], denominador - indeterminados)

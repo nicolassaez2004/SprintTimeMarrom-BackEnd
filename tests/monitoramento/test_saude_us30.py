@@ -255,6 +255,27 @@ def test_rota_separa_servicos_sem_sondar(app, monkeypatch):
     assert app.test_client().get("/health").json == {"status": "ok"}
 
 
+def test_rota_informa_ultimo_ciclo_da_coleta_mesmo_com_falha(app, monkeypatch):
+    """Revisão US30-T03B: coleta parada sem lacuna registrada precisa ser visível pelo último ciclo."""
+    monkeypatch.setattr("app.api.saude.agora_utc", lambda: datetime(2026, 11, 1, 3, 10, 30, tzinfo=UTC))
+    assert app.test_client().get("/saude").json["servicos"]["COLETA"]["ultima_medicao"] is None
+    anterior = datetime(2026, 10, 31, 20, 0, tzinfo=UTC)  # outubro em São Paulo
+    db.session.add(ExecucaoColeta(fonte="OLHO_VIVO", prevista_em=anterior, iniciada_em=anterior, estado="OK"))
+    db.session.commit()
+    ultima = app.test_client().get("/saude").json["servicos"]["COLETA"]["ultima_medicao"]
+    assert ultima == {"instante": "2026-10-31T20:00:00+00:00", "estado": "OK", "detalhe": None, "categoria": "sucesso",
+                      "no_periodo": False}
+    falha = datetime(2026, 11, 1, 3, 5, tzinfo=UTC)
+    depois = datetime(2026, 11, 1, 3, 11, tzinfo=UTC)  # depois do corte: não entra
+    db.session.add_all([ExecucaoColeta(fonte="OLHO_VIVO", prevista_em=falha, iniciada_em=falha, estado="FALHA",
+                                       erro="SPTRANS_HTTP_503"),
+                        ExecucaoColeta(fonte="OLHO_VIVO", prevista_em=depois, iniciada_em=depois, estado="OK")])
+    db.session.commit()
+    ultima = app.test_client().get("/saude").json["servicos"]["COLETA"]["ultima_medicao"]
+    assert (ultima["estado"], ultima["detalhe"], ultima["categoria"], ultima["no_periodo"]) == (
+        "FALHA", "SPTRANS_HTTP_503", "falha_fonte", True)
+
+
 @pytest.mark.parametrize("consulta", ["mes=2026-13", "mes=2999-01", "mes=x", "outro=1", "mes=2026-11&mes=2026-10"])
 def test_rota_valida_parametros(app, consulta):
     assert app.test_client().get(f"/saude?{consulta}").status_code == 400
@@ -291,7 +312,10 @@ def test_migracao_us30_corresponde_ao_modelo_e_gera_ddl_mysql():
             contexto = MigrationContext.configure(conexao)
             with Operations.context(contexto):
                 migracao.upgrade()
-            assert compare_metadata(contexto, db.metadata) == []
+            # O índice de cobertura acrescentado depois (us27_0031) é conferido no teste daquela migração.
+            assert [d for d in compare_metadata(contexto, db.metadata)
+                    if not (d[0] == "remove_index" and d[1].name == "ix_verificacao_saude_componente_instante_estado")
+                    and not (d[0] == "add_index" and d[1].name == "ix_verificacao_saude_componente_instante_estado")] == []
     finally:
         engine.dispose()
     saida = io.StringIO()
@@ -302,3 +326,39 @@ def test_migracao_us30_corresponde_ao_modelo_e_gera_ddl_mysql():
     assert "CREATE TABLE verificacoes_saude" in sql and "DATETIME(6)" in sql and "ENGINE=InnoDB" in sql
     with pytest.raises(RuntimeError):
         migracao.downgrade()
+
+
+def test_migracao_us27_0031_cria_os_indices_do_modelo_e_ddl_mysql():
+    """Revisão US27/US30: índices de cobertura de GET /saude, iguais aos do modelo."""
+    import importlib.util
+    import io
+    from pathlib import Path
+
+    from alembic.autogenerate import compare_metadata
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    from sqlalchemy import create_engine, text
+
+    arquivo = Path(__file__).resolve().parents[2] / "migrations/versions/us27_0031_indices_saude.py"
+    spec = importlib.util.spec_from_file_location("migracao_us27_0031", arquivo)
+    migracao = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migracao)
+    engine = create_engine("sqlite://")
+    try:
+        with engine.begin() as conexao:
+            db.metadata.create_all(conexao)
+            for nome, _, _ in (migracao.COLETA, migracao.SONDAGENS):
+                conexao.execute(text(f"DROP INDEX {nome}"))  # estado da base antes da migração
+            contexto = MigrationContext.configure(conexao)
+            with Operations.context(contexto):
+                migracao.upgrade()
+            assert compare_metadata(contexto, db.metadata) == []
+    finally:
+        engine.dispose()
+    saida = io.StringIO()
+    offline = MigrationContext.configure(dialect_name="mysql", opts={"as_sql": True, "output_buffer": saida})
+    with Operations.context(offline):
+        migracao.upgrade()
+    sql = saida.getvalue()
+    assert "CREATE INDEX ix_execucoes_coleta_saude ON execucoes_coleta (fonte, iniciada_em, estado" in sql
+    assert "CREATE INDEX ix_verificacao_saude_componente_instante_estado ON verificacoes_saude" in sql

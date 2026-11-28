@@ -99,6 +99,8 @@ class ExecucaoColeta(db.Model):
             name="ck_execucoes_coleta_estado",
         ),
         Index("ix_execucoes_coleta_iniciada_em", "iniciada_em"),
+        # US27/US30 (us27_0031): cobertura das contagens mensais de GET /saude.
+        Index("ix_execucoes_coleta_saude", "fonte", "iniciada_em", "estado", "prevista_em", "recebidos", "lacuna_id"),
     )
 
     id = db.Column(IdGrande, primary_key=True, autoincrement=True)
@@ -1502,6 +1504,7 @@ class VerificacaoSaude(db.Model):
         CheckConstraint("status_http IS NULL OR (status_http >= 100 AND status_http <= 599)",
                         name="ck_verificacao_saude_http"),
         Index("ix_verificacao_saude_componente_instante", "componente", "verificada_em"),
+        Index("ix_verificacao_saude_componente_instante_estado", "componente", "verificada_em", "estado"),  # us27_0031
         {"mysql_engine": "InnoDB"},
     )
 
