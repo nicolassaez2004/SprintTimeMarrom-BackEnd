@@ -12,5 +12,7 @@ pyproj>=3.6,<4
 tzdata
 pyarrow>=16,<25
 filelock>=3.16,<4
+# Arquivamento opcional dos Parquets diários no S3 (US09/US32); importado só quando habilitado.
+boto3>=1.36,<2
 
 statsmodels==0.14.6

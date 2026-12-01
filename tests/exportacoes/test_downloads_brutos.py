@@ -277,7 +277,7 @@ def test_processo_de_tarefas_registra_a_publicacao(app, monkeypatch, tmp_path):
     lock = Mock()
     lock.adquirir.return_value = True
     app.config["GTFS_TASK_LOG_FILE"] = str(tmp_path / "tarefas.jsonl")
-    monkeypatch.setattr(tarefas, "create_app", lambda: app)
+    monkeypatch.setattr(tarefas, "criar_app_lote", lambda: app)
     monkeypatch.setattr(tarefas, "LockColetor", lambda *a, **k: lock)
     monkeypatch.setattr(tarefas, "executar_tarefas", lambda **kwargs: capturado.update(kwargs))
     tarefas.main([])
@@ -285,8 +285,9 @@ def test_processo_de_tarefas_registra_a_publicacao(app, monkeypatch, tmp_path):
     from app.indicadores.agenda import atualizar_indicadores  # US23-T03
     from app.contexto.infraestrutura.tarefa import atualizar_infraestrutura  # US07
     from app.viagens.cadeia import processar_cadeia  # US03 → US04 → US14-T01C, antes dos indicadores
-    assert capturado["periodicas"] == (publicar_brutos, processar_cadeia, atualizar_indicadores,
-                                       atualizar_infraestrutura, coletar_clima)
+    from app.exportacoes.arquivamento import arquivar_brutos_s3  # US09/US32: opcional, após a publicação
+    assert capturado["periodicas"] == (publicar_brutos, arquivar_brutos_s3, processar_cadeia,
+                                       atualizar_indicadores, atualizar_infraestrutura, coletar_clima)
 
 
 # --- Review: dados gravados com atraso (US29) e data limite --------------------

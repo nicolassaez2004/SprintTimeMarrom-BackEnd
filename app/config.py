@@ -16,6 +16,16 @@ def validar_intervalo_coleta(valor):
     return intervalo
 
 
+def ler_booleano(valor):
+    """Variável de ambiente booleana; vazio/ausente = False."""
+    texto = (valor or "").strip().lower()
+    if texto in ("", "0", "false", "nao", "não", "no", "off"):
+        return False
+    if texto in ("1", "true", "sim", "yes", "on"):
+        return True
+    raise ValueError(f"valor booleano inválido: {valor!r}")
+
+
 class Config:
     # Sem lista explícita, cabeçalhos de IP são ignorados. Separar CIDRs por vírgula.
     INDICADORES_TRUSTED_PROXY_CIDRS = os.getenv("INDICADORES_TRUSTED_PROXY_CIDRS") or ""
@@ -50,6 +60,17 @@ class Config:
     PROGRAMACAO_STORAGE_DIR = os.getenv("PROGRAMACAO_STORAGE_DIR") or None
     DOCUMENTOS_STORAGE_DIR = os.getenv("DOCUMENTOS_STORAGE_DIR") or None
     EXPORTACOES_DIR = os.getenv("EXPORTACOES_DIR") or None
+    # Arquivamento dos Parquets diários (US09) no S3 — cópia separada dos brutos
+    # (US32). Desabilitado por padrão. Credenciais: só a cadeia padrão do boto3
+    # (IAM Role no EC2); nenhuma chave de acesso é lida daqui.
+    S3_ARQUIVAMENTO_HABILITADO = ler_booleano(os.getenv("S3_ARQUIVAMENTO_HABILITADO"))
+    S3_BUCKET = os.getenv("S3_BUCKET") or None
+    S3_REGIAO = os.getenv("S3_REGIAO") or None
+    # Separa ambientes no mesmo bucket (ex.: producao, testes/<data>).
+    S3_PREFIXO = os.getenv("S3_PREFIXO") or "producao"
+    # Só para compatíveis com S3 em testes locais; vazio = endpoint da AWS.
+    S3_ENDPOINT_URL = os.getenv("S3_ENDPOINT_URL") or None
+    S3_TENTATIVAS = int(os.getenv("S3_TENTATIVAS") or "5")
 
     # O processo coletor usa 30 s por padrão e aceita intervalo de 15 a 60 s.
     # Valor vazio no .env (como em .env.example) também usa o padrão.
