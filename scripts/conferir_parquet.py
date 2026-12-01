@@ -4,7 +4,8 @@ import argparse
 import json
 from datetime import date, datetime, timezone
 
-from app import create_app, db
+from app import db
+from app.core.lote import criar_app_lote
 from app.exportacoes.conferencia import conferir_parquet
 from app.exportacoes.parquet import (
     dia_a_publicar,
@@ -21,7 +22,8 @@ def main(argv=None):
     parser.add_argument("--publicar", action="store_true")
     parser.add_argument("--evidencia")
     args = parser.parse_args(argv)
-    app = create_app()
+    # Conferência lê o dia inteiro num SELECT: timeouts de lote, não os da API.
+    app = criar_app_lote()
     with app.app_context():
         try:
             agora = datetime.now(timezone.utc)

@@ -254,7 +254,7 @@ def test_ciclo_gtfs_nao_infla_cobertura_de_gps(app, relogio):
 def test_cli_uma_vez_guarda_log_json_e_libera_lock(app, relogio, monkeypatch):
     lock = Mock()
     lock.adquirir.return_value = True
-    monkeypatch.setattr(tarefas_cli, "create_app", lambda: app)
+    monkeypatch.setattr(tarefas_cli, "criar_app_lote", lambda: app)
     monkeypatch.setattr(tarefas_cli, "LockColetor", lambda *args, **kwargs: lock)
     monkeypatch.setattr(tarefas_cli, "agora_utc", relogio)
     monkeypatch.setattr(tarefas_cli, "verificar_gtfs", lambda prevista:
@@ -269,7 +269,7 @@ def test_cli_recusa_segundo_processo_sem_capturar(app, monkeypatch):
     lock = Mock()
     lock.adquirir.return_value = False
     verificar = Mock()
-    monkeypatch.setattr(tarefas_cli, "create_app", lambda: app)
+    monkeypatch.setattr(tarefas_cli, "criar_app_lote", lambda: app)
     monkeypatch.setattr(tarefas_cli, "LockColetor", lambda *args, **kwargs: lock)
     monkeypatch.setattr(tarefas_cli, "verificar_gtfs", verificar)
     assert tarefas_cli.main(["--uma-vez"]) == 1

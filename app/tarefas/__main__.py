@@ -5,9 +5,11 @@ import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from app import create_app, db
+from app import db
 from app.coleta.bus_collector import LockColetor
+from app.core.lote import criar_app_lote
 from app.contexto.clima.coleta import coletar_clima
+from app.exportacoes.arquivamento import arquivar_brutos_s3
 from app.exportacoes.parquet import publicar_brutos
 from app.indicadores.agenda import atualizar_indicadores
 from app.viagens.cadeia import processar_cadeia
@@ -26,7 +28,8 @@ def main(argv=None):
     parser.add_argument("--uma-vez", action="store_true",
                         help="Executa uma verificação agora e encerra, sem agendar o sistema operacional")
     args = parser.parse_args(argv)
-    app = create_app()
+    # Processo em lote: sem o limite de 15 s por consulta da API (US27-T03).
+    app = criar_app_lote()
     caminho = Path(app.config.get("GTFS_TASK_LOG_FILE") or
                    (Path(app.instance_path) / "logs" / "gtfs-tarefas.jsonl"))
     caminho.parent.mkdir(parents=True, exist_ok=True)
@@ -35,6 +38,7 @@ def main(argv=None):
     handler.setFormatter(logging.Formatter("%(message)s"))
     logger = logging.getLogger("app.gtfs.scheduler")
     loggers = [logger, logging.getLogger("app.exportacoes.parquet"),
+               logging.getLogger("app.exportacoes.arquivamento"),
                logging.getLogger("app.indicadores.agenda"),
                logging.getLogger("app.contexto.clima.coleta"), logging.getLogger("app.viagens.cadeia")]
     for registrador in loggers:
@@ -56,8 +60,10 @@ def main(argv=None):
                 return 0 if resultado["estado"] == "OK" else 1
             # A cadeia (correspondência → partidas → viagens → passagens) roda antes da
             # agenda de indicadores, que passa a encontrar viagens reconstruídas.
+            # arquivar_brutos_s3 (US09/US32) só age com S3_ARQUIVAMENTO_HABILITADO.
             executar_tarefas(manter_ativo=lock.ativo, periodicas=(
-                publicar_brutos, processar_cadeia, atualizar_indicadores, atualizar_infraestrutura, coletar_clima
+                publicar_brutos, arquivar_brutos_s3, processar_cadeia, atualizar_indicadores,
+                atualizar_infraestrutura, coletar_clima
             ))
 
             return 1  # O loop contínuo só retorna se perder o lock.
