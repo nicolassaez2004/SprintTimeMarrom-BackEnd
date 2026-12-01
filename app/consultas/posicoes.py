@@ -25,6 +25,10 @@ from app.models import (
 LIMITE_RECENTE_SEGUNDOS = 60
 # Veículos sem posição nesta janela não aparecem no mapa ao vivo.
 JANELA_CONSULTA = timedelta(hours=24)
+# Índice (prefixo_origem, coletado_em) da busca por veículo. No MySQL 8.4 o
+# otimizador preferia uq_registros_gps_prefixo_horario + filesort (~18 s com
+# 1,2 mi de brutos, acima do read_timeout de 15 s); a dica só vale no MySQL.
+INDICE_ULTIMA_POSICAO = "ix_registros_gps_onibus_instante"
 
 
 def _iso(valor):
@@ -82,8 +86,10 @@ def ultimas_posicoes(*, linha=None, linha_gtfs=None, agora=None, ultima_coleta=F
                ultima.veiculo_prefixo.is_not(None), ultima.latitude.is_not(None),
                ultima.longitude.is_not(None), ultima.horario_gps.is_not(None),
                ultima.coletado_em >= desde, ultima.coletado_em <= agora)
-        # Só colunas do índice (o InnoDB anexa o id): sem filesort por veículo.
+        # Só colunas do índice (o InnoDB anexa o id). No MySQL 8.4 ainda há um
+        # sort por veículo, mas só das poucas linhas dele dentro da janela.
         .order_by(ultima.coletado_em.desc(), ultima.id.desc())
+        .with_hint(ultima, f"FORCE INDEX ({INDICE_ULTIMA_POSICAO})", "mysql")
         .limit(1).correlate(Veiculo).scalar_subquery()
     )
     consulta = db.session.query(R, ObservacaoTratada, Linha)
