@@ -206,7 +206,8 @@ def test_mes_obrigatorio_e_repetido(app, rede):
 
 
 def test_metrica_pendente_do_po(app, rede):
-    assert app.config["PROPAGACAO_RANKING_METRICA"] is None
+    # O PO escolheu MEDIA (2026-12-02) via .env; sem a variável o código segue sem padrão.
+    app.config["PROPAGACAO_RANKING_METRICA"] = None
     with pytest.raises(MetricaMensalIndefinida):
         agregar_mes("2026-11")
     resposta = app.test_client().get("/atrasos/ranking?mes=2026-11")
