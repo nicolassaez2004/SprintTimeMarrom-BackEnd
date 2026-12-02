@@ -16,14 +16,29 @@ def validar_intervalo_coleta(valor):
     return intervalo
 
 
-def ler_booleano(valor):
+def ler_booleano(valor, nome=None):
     """Variável de ambiente booleana; vazio/ausente = False."""
     texto = (valor or "").strip().lower()
     if texto in ("", "0", "false", "nao", "não", "no", "off"):
         return False
     if texto in ("1", "true", "sim", "yes", "on"):
         return True
-    raise ValueError(f"valor booleano inválido: {valor!r}")
+    prefixo = f"{nome}: " if nome else ""
+    raise ValueError(f"{prefixo}valor booleano inválido: {valor!r}")
+
+
+def ler_inteiro_positivo(valor, nome, padrao):
+    """Variável de ambiente inteira e maior que zero; vazio/ausente = padrão."""
+    texto = (valor or "").strip()
+    if not texto:
+        return padrao
+    try:
+        numero = int(texto)
+    except ValueError as error:
+        raise ValueError(f"{nome} deve ser um inteiro") from error
+    if numero < 1:
+        raise ValueError(f"{nome} deve ser maior ou igual a 1")
+    return numero
 
 
 class Config:
@@ -63,14 +78,15 @@ class Config:
     # Arquivamento dos Parquets diários (US09) no S3 — cópia separada dos brutos
     # (US32). Desabilitado por padrão. Credenciais: só a cadeia padrão do boto3
     # (IAM Role no EC2); nenhuma chave de acesso é lida daqui.
-    S3_ARQUIVAMENTO_HABILITADO = ler_booleano(os.getenv("S3_ARQUIVAMENTO_HABILITADO"))
+    S3_ARQUIVAMENTO_HABILITADO = ler_booleano(
+        os.getenv("S3_ARQUIVAMENTO_HABILITADO"), "S3_ARQUIVAMENTO_HABILITADO")
     S3_BUCKET = os.getenv("S3_BUCKET") or None
     S3_REGIAO = os.getenv("S3_REGIAO") or None
     # Separa ambientes no mesmo bucket (ex.: producao, testes/<data>).
     S3_PREFIXO = os.getenv("S3_PREFIXO") or "producao"
     # Só para compatíveis com S3 em testes locais; vazio = endpoint da AWS.
     S3_ENDPOINT_URL = os.getenv("S3_ENDPOINT_URL") or None
-    S3_TENTATIVAS = int(os.getenv("S3_TENTATIVAS") or "5")
+    S3_TENTATIVAS = ler_inteiro_positivo(os.getenv("S3_TENTATIVAS"), "S3_TENTATIVAS", 5)
 
     # O processo coletor usa 30 s por padrão e aceita intervalo de 15 a 60 s.
     # Valor vazio no .env (como em .env.example) também usa o padrão.

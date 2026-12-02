@@ -107,7 +107,7 @@ Sem isso, a conferência de um dia real é interrompida pelo MySQL (erro 3024).
 | `S3_REGIAO` | padrão do boto3 | Região do bucket, ex.: `us-east-2` |
 | `S3_PREFIXO` | `producao` | Separa ambientes (ex.: `testes/2026-12-01`) |
 | `S3_ENDPOINT_URL` | AWS | Só para compatíveis com S3 em testes locais |
-| `S3_TENTATIVAS` | `5` | Tentativas por requisição |
+| `S3_TENTATIVAS` | `5` | Tentativas por requisição; inteiro maior ou igual a 1 |
 
 Credenciais: somente a cadeia padrão do boto3 (no EC2, a IAM Role da instância).
 Nenhuma chave de acesso é lida da configuração do projeto. Permissões usadas:
