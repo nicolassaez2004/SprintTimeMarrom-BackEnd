@@ -138,7 +138,7 @@ Git). Nenhuma senha ou token é escrito no código. Use `.env.example` como mode
 | `SPTRANS_API_URL` | não | `https://api.olhovivo.sptrans.com.br/v2.1` | URL base da API |
 | `GTFS_SOURCE_URL` | não | endpoint de download GTFS da SPTrans | URL do ZIP GTFS; pode ser substituída |
 | `GPS_COLLECTION_INTERVAL_SECONDS` | não | `30` | Intervalo do coletor, inteiro de 15 a 60 |
-| `FLASK_DEBUG` | não | `false` | Ativa o modo debug do servidor |
+| `FLASK_DEBUG` | não | `false` | Ativa o modo debug do servidor; aceita `true`/`false`, `1`/`0` ou `sim`/`não` |
 
 A API só abre conexão com o banco quando precisa dele, então `/health` responde
 mesmo sem o MySQL estar no ar. A conexão real será conferida na US12-T01B.

@@ -24,15 +24,21 @@ if __name__ == "__main__":
         raise SystemExit(codigo)
 
 from app import create_app  # noqa: E402
+from app.config import ler_booleano  # noqa: E402
 
 app = create_app()
+
+
+def modo_debug():
+    """Aceita em FLASK_DEBUG as mesmas formas das demais variáveis booleanas (1, true, sim)."""
+    return ler_booleano(os.getenv("FLASK_DEBUG"), "FLASK_DEBUG")
 
 
 def iniciar():
     from werkzeug.serving import make_server
 
     logging.basicConfig(level=logging.INFO)
-    app.debug = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+    app.debug = modo_debug()
     with make_server("127.0.0.1", 5000, app, threaded=True) as servidor:
         coletor = None
         try:
