@@ -94,21 +94,22 @@ class Config:
     # valor conferido nos 20 casos da US15-T04 (docs/US15-T01.md).
     PASSAGEM_LACUNA_MAXIMA_SEG = os.getenv("PASSAGEM_LACUNA_MAXIMA_SEG") or "120"
 
+    # Decisões do PO de 2026-12-02 (docs/decisoes-po-2026-12-02.md). Os módulos
+    # continuam tratando None como "indefinido" (409/NULL/PENDENTE), sem inventar valor.
     # US19-T02: intervalo máximo (s) entre a chegada de uma viagem e a partida
-    # seguinte do mesmo veículo. Pendente do PO (docs/US19-T02.md). Vazio =
-    # indefinido: nenhum par é formado, em vez de um limite inventado.
-    PROPAGACAO_INTERVALO_MAXIMO_SEG = os.getenv("PROPAGACAO_INTERVALO_MAXIMO_SEG") or None
-    # US19-T03: métrica mensal do aumento de atraso por trecho, MEDIA ou MEDIANA.
-    # Pendente do PO (docs/US19-T03.md). Vazio = indefinido: sem agregado e o
-    # ranking responde 409, em vez de escolher uma estatística em silêncio.
-    PROPAGACAO_RANKING_METRICA = os.getenv("PROPAGACAO_RANKING_METRICA") or None
+    # seguinte do mesmo veículo: 30 min.
+    PROPAGACAO_INTERVALO_MAXIMO_SEG = os.getenv("PROPAGACAO_INTERVALO_MAXIMO_SEG") or "1800"
+    # US19-T03: métrica mensal do aumento de atraso por trecho: MEDIA.
+    PROPAGACAO_RANKING_METRICA = os.getenv("PROPAGACAO_RANKING_METRICA") or "MEDIA"
 
     # US08-T01: regras pendentes do PO (docs/US08-T01.md). Vazio = indefinido:
     # a lacuna herda a da estimativa da US15-T01; sem os dois limites de
     # velocidade as amostras ficam PENDENTE, nunca válidas por omissão.
     VELOCIDADE_LACUNA_MAXIMA_SEG = os.getenv("VELOCIDADE_LACUNA_MAXIMA_SEG") or None
-    VELOCIDADE_MINIMA_KMH = os.getenv("VELOCIDADE_MINIMA_KMH") or None
-    VELOCIDADE_MAXIMA_KMH = os.getenv("VELOCIDADE_MAXIMA_KMH") or None
+    # Decisão do PO (2026-12-02): faixa plausível 1–80 km/h.
+    VELOCIDADE_MINIMA_KMH = os.getenv("VELOCIDADE_MINIMA_KMH") or "1"
+    VELOCIDADE_MAXIMA_KMH = os.getenv("VELOCIDADE_MAXIMA_KMH") or "80"
     # US08-T02: média por janela, ARITMETICA ou ESPACIAL (decisão do PO, docs/US08-T02.md).
     # Vazio = indefinido: a janela grava os dois candidatos e valor NULL.
-    VELOCIDADE_MEDIA_METODO = os.getenv("VELOCIDADE_MEDIA_METODO") or None
+    # Decisão do PO (2026-12-02): ESPACIAL (Σ distância ÷ Σ tempo).
+    VELOCIDADE_MEDIA_METODO = os.getenv("VELOCIDADE_MEDIA_METODO") or "ESPACIAL"
