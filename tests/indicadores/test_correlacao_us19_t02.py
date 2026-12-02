@@ -160,7 +160,7 @@ def test_versoes_misturadas_sao_rejeitadas(app):
 
 
 def test_intervalo_maximo_indefinido_nao_forma_pares(app):
-    assert app.config["PROPAGACAO_INTERVALO_MAXIMO_SEG"] is None
+    app.config["PROPAGACAO_INTERVALO_MAXIMO_SEG"] = None  # padrão é 1800 (PO, 2026-12-02); aqui o caso indefinido
     with pytest.raises(IntervaloMaximoIndefinido):
         correlacionar_chegada_partida([vv("a", 0, 10), vv("b", 20, 30)])
     app.config["PROPAGACAO_INTERVALO_MAXIMO_SEG"] = "1800"

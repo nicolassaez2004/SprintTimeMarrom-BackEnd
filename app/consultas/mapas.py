@@ -24,7 +24,7 @@ LEGENDA = {
         "CONTAGENS_INDISPONIVEIS": "contagens insuficientes para agregar",
         "DADOS_INSUFICIENTES": "publicação sinalizou insuficiência de dados",
         "VALOR_INDISPONIVEL": "indicador publicado sem valor",
-        "AGREGACAO_NAO_SUPORTADA": "unidade não é percentual; não há regra de agregação territorial",
+        "AGREGACAO_NAO_SUPORTADA": "unidade sem regra de agregação territorial (só % e passagens/h por parada)",
         "VERSAO_TERRITORIAL_INDISPONIVEL": "não há versão de limites disponível",
         "SEM_DADOS": "nenhum indicador publicado atende aos filtros",
     },
@@ -189,6 +189,8 @@ def _props_territorio(associacao):
     }
 
 
+UNIDADE_FREQUENCIA = "passagens/h"
+
 _CHAVES_AGREGACAO = (
     "indicador", "unidade", "sentido", "periodo_inicio", "periodo_fim",
     "versao_gtfs_id", "versao_conjunto", "versao_correspondencia", "versao_calculo",
@@ -233,7 +235,8 @@ def _consulta_territorios(filtros, escopo, base, codigo, versao_territorial):
                                 IndicadorOperacional.id)
     grupos = defaultdict(lambda: {"numerador": 0, "denominador": 0,
                                   "tem_contagens": True, "insuficiente": False,
-                                  "registros": 0, "coleta": []})
+                                  "registros": 0, "coleta": [],
+                                  "passagens": 0, "sem_passagens": False, "paradas": set()})
     unidades = {}
     for indicador, unidade, _ in consulta.yield_per(1000):
         chave = (unidade.id,) + tuple(getattr(indicador, nome) for nome in _CHAVES_AGREGACAO)
@@ -249,6 +252,12 @@ def _consulta_territorios(filtros, escopo, base, codigo, versao_territorial):
             or (indicador.qualidade or {}).get("dados_insuficientes")
         ):
             agregado["insuficiente"] = True
+        if indicador.unidade == UNIDADE_FREQUENCIA:
+            if indicador.contagem_numerador is None:
+                agregado["sem_passagens"] = True
+            else:
+                agregado["passagens"] += indicador.contagem_numerador
+            agregado["paradas"].add(indicador.parada_codigo)
         agregado["registros"] += 1
         agregado["coleta"].append((indicador.qualidade or {}).get("falhas_coleta"))
         unidades[unidade.id] = unidade
@@ -259,8 +268,22 @@ def _consulta_territorios(filtros, escopo, base, codigo, versao_territorial):
         valores = dict(zip(_CHAVES_AGREGACAO, chave[1:]))
         n = agregado["numerador"] if agregado["tem_contagens"] else None
         d = agregado["denominador"] if agregado["tem_contagens"] else None
-        # Só percentuais são recalculados por Σnumerador/Σdenominador.
-        if valores["unidade"] != "%":
+        # Percentuais: Σnumerador/Σdenominador. Frequência por parada (decisão do
+        # PO, 2026-12-02): Σ passagens ÷ Σ horas das paradas distintas da unidade,
+        # i.e. passagens/h por parada. Demais unidades não são agregadas.
+        if valores["unidade"] == UNIDADE_FREQUENCIA and base == "parada":
+            horas = (valores["periodo_fim"] - valores["periodo_inicio"]).total_seconds() / 3600
+            horas_paradas = horas * len(agregado["paradas"])
+            n, d = (None, None) if agregado["sem_passagens"] else (agregado["passagens"], horas_paradas)
+            if agregado["insuficiente"]:
+                valor, ausencia = None, "DADOS_INSUFICIENTES"
+            elif n is None:
+                valor, ausencia = None, "CONTAGENS_INDISPONIVEIS"
+            elif d <= 0:
+                valor, ausencia = None, "DENOMINADOR_ZERO"
+            else:
+                valor, ausencia = n / d, None
+        elif valores["unidade"] != "%":
             valor, ausencia = None, "AGREGACAO_NAO_SUPORTADA"
         elif agregado["insuficiente"]:
             valor, ausencia = None, "DADOS_INSUFICIENTES"

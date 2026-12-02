@@ -279,7 +279,7 @@ def test_mapa_valida_base_de_agregacao_e_consulta_trecho(app):
     assert feature["properties"]["fracao_distrito"] == pytest.approx(0.6, abs=0.01)
 
 
-def test_mapa_nao_converte_ausencia_em_zero_nem_agrega_unidade_nao_percentual(app):
+def test_mapa_nao_converte_ausencia_em_zero_e_agrega_frequencia_por_parada(app):
     distritos, subprefeituras, _, linha_geom = _geojson_bairros_sinteticos()
     territorial = importar_limites_geojson(distritos, subprefeituras)
     gtfs_id = str(uuid4())
@@ -315,8 +315,20 @@ def test_mapa_nao_converte_ausencia_em_zero_nem_agrega_unidade_nao_percentual(ap
 
     frequencia = cliente.get(f"/mapas/indicadores?{base}&tipo=FREQUENCIA_OBSERVADA").json
     propriedades = frequencia["features"][0]["properties"]
-    assert propriedades["valor"] is None
-    assert propriedades["ausencia"] == "AGREGACAO_NAO_SUPORTADA"
+    # Decisão do PO (2026-12-02): Σ passagens ÷ Σ horas das paradas = (6 + 4) ÷ (2 × 1 h).
+    assert propriedades["valor"] == pytest.approx(5.0)
+    assert propriedades["ausencia"] is None
+    assert propriedades["contagens"] == {"numerador": 10, "denominador": 2.0}
+
+    db.session.add(IndicadorOperacional(
+        parada_codigo="P1", indicador="CV_X", valor=0.3, unidade="CV (adimensional)",
+        contagem_numerador=None, contagem_denominador=None,
+        versao_gtfs_id=gtfs_id, linha_codigo="8000-10", sentido="0",
+        periodo_inicio=inicio, periodo_fim=fim, versao_conjunto="v1",
+    ))
+    db.session.commit()
+    nao_percentual = cliente.get(f"/mapas/indicadores?{base}&tipo=CV_X").json
+    assert nao_percentual["features"][0]["properties"]["ausencia"] == "AGREGACAO_NAO_SUPORTADA"
     assert set(frequencia["legenda"]["ausencia"]) >= {
         "AGREGACAO_NAO_SUPORTADA", "VALOR_INDISPONIVEL", "DADOS_INSUFICIENTES",
     }

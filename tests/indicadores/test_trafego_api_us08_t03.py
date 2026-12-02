@@ -101,6 +101,7 @@ def test_janela_sem_amostras_validas_e_nula_com_motivo(app, cenario):
 
 def test_metodo_indefinido_devolve_nulo_com_candidatos(app, cenario):
     viagem(cenario, 0, "5810", (0, "A"), (30, "B"))
+    app.config["VELOCIDADE_MEDIA_METODO"] = None  # padrão é ESPACIAL (PO, 2026-12-02)
     agregar_banco(cenario, metodo=None)
     item = get(app, trechos()[0].id).get_json()["series"][0]["janelas"][0]
     assert (item["velocidade_media_kmh"], item["motivo"]) == (None, "metodo_media_indefinido")
