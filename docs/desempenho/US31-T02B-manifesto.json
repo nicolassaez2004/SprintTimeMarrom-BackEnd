@@ -1,0 +1,594 @@
+{
+ "tarefa": "US31-T02B",
+ "gerador": "scripts/gerar_historico.py",
+ "versao_gerador": "gerar_historico-us31-t02b-3",
+ "versao_dados": "sintetico-us31-v1",
+ "sintetico": true,
+ "parametros": {
+  "inicio": "2021-12-01T03:00:00+00:00",
+  "dias": 1826.0,
+  "veiculos": 10,
+  "linhas": 20,
+  "intervalo_s": 30,
+  "fracao_novos": 0.7,
+  "fracao_invalidas": 0.05,
+  "lacunas_por_dia": 1,
+  "duracao_lacuna_min": 10,
+  "indicadores": true,
+  "linhas_com_parada": 4,
+  "paradas_por_linha": 3,
+  "sondagens": true,
+  "semente": 31,
+  "id_inicial_bruto": 1,
+  "perfil_horario": [
+   0.33,
+   0.154,
+   0.107,
+   0.132,
+   0.337,
+   0.636,
+   0.86,
+   0.971,
+   1.0,
+   0.977,
+   0.935,
+   0.906,
+   0.899,
+   0.878,
+   0.865,
+   0.879,
+   0.922,
+   0.957,
+   0.969,
+   0.957,
+   0.883,
+   0.791,
+   0.674,
+   0.588
+  ],
+  "lote": 5000
+ },
+ "escala": "REDUZIDA (não é o volume calibrado)",
+ "escala_calibrada": {
+  "dias": 1826,
+  "linhas": 2600,
+  "veiculos": 9662
+ },
+ "estimativa": {
+  "aproximado": true,
+  "ciclos": 5258880,
+  "ciclos_em_lacuna": 36520,
+  "execucoes_coleta": 5258880,
+  "registros_gps": 26815243,
+  "observacoes_tratadas": 26815243,
+  "indicadores_operacionais": 35059200,
+  "verificacoes_saude": 5258880,
+  "registros_gps_gb": 9.33,
+  "gb_por_tabela": {
+   "execucoes_coleta": 1.83,
+   "registros_gps": 9.33,
+   "observacoes_tratadas": 19.15,
+   "indicadores_operacionais": 45.71,
+   "verificacoes_saude": 1.83
+  },
+  "gb_total": 77.85,
+  "gb_com_margem": 101.2,
+  "origem_tamanho": "bytes/linha {'registros_gps': 373.5, 'observacoes_tratadas': 767.0, 'indicadores_operacionais': 1400.0, 'execucoes_coleta': 373.0, 'verificacoes_saude': 373.0} (registros_gps medido na base real, US31-T01; demais no ensaio local da T02B); margem 1.3× para redo/temporários"
+ },
+ "codigo": {
+  "commit": "79330f0555f51b0906b29a41ebaf9972e78fe16f",
+  "branch": "feat/us31-validacao-cinco-anos",
+  "alteracoes_locais": [
+   "M scripts/gerar_historico.py"
+  ]
+ },
+ "distribuicao_veiculos_por_linha": {
+  "linhas_com_veiculos": 5,
+  "mediana": 1,
+  "p95": 5,
+  "maximo": 5,
+  "linhas_sem_veiculo": 15
+ },
+ "recursos": {
+  "disco_livre_gb": 334.9,
+  "max_gb": 200.0,
+  "limite_gb": 200.0,
+  "necessario_gb_com_margem": 101.2
+ },
+ "estado": "INTERROMPIDO",
+ "iniciado_em": "2026-12-02T14:45:05.108838+00:00",
+ "progresso": {
+  "dias_concluidos": 170,
+  "dias_total": 1826,
+  "ultimo_dia_gravado": "2022-05-18",
+  "gravados_nesta_execucao": {
+   "execucoes_coleta": 489600,
+   "lacunas_coleta": 170,
+   "registros_gps": 2522817,
+   "observacoes_tratadas": 2522817,
+   "indicadores_operacionais": 3264000,
+   "verificacoes_saude": 489600
+  },
+  "segundos": 1600.5
+ },
+ "dias_total": 1826,
+ "dias_concluidos": 171,
+ "dias_contiguos": 171,
+ "dias_fora_do_prefixo": [],
+ "intervalo_utc": [
+  "2021-12-01T03:00:00+00:00",
+  "2022-05-21T03:00:00+00:00"
+ ],
+ "contagens": {
+  "execucoes_coleta": 492480,
+  "lacunas_coleta": 171,
+  "registros_gps": 2537564,
+  "observacoes_tratadas": 2537564,
+  "indicadores_operacionais": 3283200,
+  "verificacoes_saude": 492480,
+  "versoes_gtfs": 1,
+  "linhas": 20,
+  "veiculos": 10,
+  "paradas": 12
+ },
+ "ids_brutos": [
+  1,
+  4910747
+ ],
+ "versao": "sintetico-us31-v1",
+ "hash_parametros": "2caac45221a56a7ddf8de30b0e21e385ddc249bd209c594ffbf6f1a38b0be8e5",
+ "registrado_em": "2026-12-02T15:18:55.006195+00:00",
+ "base": {
+  "mysql": "8.0.46",
+  "esquema_alembic": "us27_0031",
+  "tabelas": {
+   "indicadores_operacionais": {
+    "linhas_estimadas": 3209058,
+    "dados_gb": 4.994,
+    "indices_gb": 4.082
+   },
+   "observacoes_tratadas": {
+    "linhas_estimadas": 2342593,
+    "dados_gb": 0.666,
+    "indices_gb": 1.15
+   },
+   "registros_gps": {
+    "linhas_estimadas": 2518999,
+    "dados_gb": 0.614,
+    "indices_gb": 0.53
+   },
+   "execucoes_coleta": {
+    "linhas_estimadas": 490800,
+    "dados_gb": 0.077,
+    "indices_gb": 0.095
+   },
+   "verificacoes_saude": {
+    "linhas_estimadas": 454054,
+    "dados_gb": 0.083,
+    "indices_gb": 0.067
+   },
+   "tabelas_correspondencia": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "passagens_estimadas": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "correspondencias_codigos": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "unidades_territoriais": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "trechos": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "execucoes_processamento": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "resultados_reprocessamento": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "lacunas_coleta": {
+    "linhas_estimadas": 171,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "observacoes_clima": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "medicoes_contexto": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "pedidos_extracao": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "paradas_territorios": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "importacoes_programacao": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "trechos_estacoes_clima": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "trechos_territorios": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "versoes_gtfs": {
+    "linhas_estimadas": 1,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "verificacoes_gtfs": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "versoes_infraestrutura": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "versoes_territoriais": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "viagens_observadas": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "partidas_programadas": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "onibus_selecionados": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "notificacoes_coleta": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "arquivos_armazenados": {
+    "linhas_estimadas": 1,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "associacoes_infraestrutura_trechos": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "classificacoes_infraestrutura": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "estacoes_meteorologicas": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "documentos_oficiais": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "alembic_version": {
+    "linhas_estimadas": 1,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "atualizacoes_mensais_infraestrutura": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "coletas_clima": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "veiculos": {
+    "linhas_estimadas": 10,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "estados_coleta": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "estimativas_passagem_viagem": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "limites_consultas_ip": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "linhas": {
+    "linhas_estimadas": 20,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "relatorios_associacao_mensal": {
+    "linhas_estimadas": 0,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   },
+   "paradas": {
+    "linhas_estimadas": 12,
+    "dados_gb": 0.0,
+    "indices_gb": 0.0
+   }
+  },
+  "gb_total": 12.36,
+  "distribuicao": {
+   "por_ano": {
+    "2021": {
+     "ciclos": 88920,
+     "ciclos_falha": 600,
+     "registros_gps": 458653
+    },
+    "2022": {
+     "ciclos": 403560,
+     "ciclos_falha": 2820,
+     "registros_gps": 2078911
+    }
+   },
+   "registros_gps_por_hora_sp": {
+    "0": 42901,
+    "1": 28566,
+    "2": 14112,
+    "3": 14233,
+    "4": 42592,
+    "5": 85168,
+    "6": 128492,
+    "7": 142621,
+    "8": 142366,
+    "9": 142697,
+    "10": 128435,
+    "11": 128298,
+    "12": 128002,
+    "13": 128652,
+    "14": 127822,
+    "15": 127969,
+    "16": 128662,
+    "17": 142759,
+    "18": 142088,
+    "19": 142680,
+    "20": 128857,
+    "21": 114522,
+    "22": 99802,
+    "23": 85268
+   }
+  }
+ },
+ "conferencia": {
+  "executada_em": "2026-12-02T15:22:15.739965+00:00",
+  "segundos": 187.1,
+  "ok": true,
+  "itens": {
+   "contagem.execucoes_coleta": {
+    "esperado": 492480,
+    "encontrado": 492480,
+    "ok": true
+   },
+   "contagem.lacunas_coleta": {
+    "esperado": 171,
+    "encontrado": 171,
+    "ok": true
+   },
+   "contagem.registros_gps": {
+    "esperado": 2537564,
+    "encontrado": 2537564,
+    "ok": true
+   },
+   "contagem.observacoes_tratadas": {
+    "esperado": 2537564,
+    "encontrado": 2537564,
+    "ok": true
+   },
+   "contagem.indicadores_operacionais": {
+    "esperado": 3283200,
+    "encontrado": 3283200,
+    "ok": true
+   },
+   "contagem.verificacoes_saude": {
+    "esperado": 492480,
+    "encontrado": 492480,
+    "ok": true
+   },
+   "contagem.versoes_gtfs": {
+    "esperado": 1,
+    "encontrado": 1,
+    "ok": true
+   },
+   "contagem.linhas": {
+    "esperado": 20,
+    "encontrado": 20,
+    "ok": true
+   },
+   "contagem.veiculos": {
+    "esperado": 10,
+    "encontrado": 10,
+    "ok": true
+   },
+   "contagem.paradas": {
+    "esperado": 12,
+    "encontrado": 12,
+    "ok": true
+   },
+   "intervalo.ciclos_dentro_do_manifesto": {
+    "esperado": true,
+    "encontrado": true,
+    "ok": true
+   },
+   "intervalo.primeiro_e_ultimo_ciclo": {
+    "esperado": [
+     "2021-12-01 03:00:00",
+     "2022-05-21 02:59:30"
+    ],
+    "encontrado": [
+     "2021-12-01 03:00:00",
+     "2022-05-21 02:59:30"
+    ],
+    "ok": true
+   },
+   "intervalo.indicadores_cobrem_o_manifesto": {
+    "esperado": [
+     "2021-12-01 03:00:00",
+     "2022-05-21 03:00:00"
+    ],
+    "encontrado": [
+     "2021-12-01 03:00:00",
+     "2022-05-21 03:00:00"
+    ],
+    "ok": true
+   },
+   "relacao.bruto_sem_ciclo": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "relacao.bruto_em_ciclo_de_lacuna": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "relacao.tratada_sem_bruto": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "relacao.bruto_sem_tratada": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "relacao.indicador_de_linha_inexistente": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "relacao.indicador_de_parada_inexistente": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "sintetico.tratadas_fora_da_versao": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "sintetico.indicadores_fora_do_conjunto": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "sintetico.linhas_sem_marca": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "sintetico.sondagens_sem_marca": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "sintetico.ciclos_sem_chave_logica": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "versoes.gtfs_unica": {
+    "esperado": 1,
+    "encontrado": 1,
+    "ok": true
+   },
+   "versoes.tratadas_sem_versao_gtfs": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "ids_brutos": {
+    "esperado": [
+     1,
+     4910747
+    ],
+    "encontrado": [
+     1,
+     4910747
+    ],
+    "ok": true
+   },
+   "unicidade.prefixo_horario_repetido": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "relacao.lacunas_sobrepostas": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "relacao.ciclo_falha_sem_lacuna": {
+    "esperado": 0,
+    "encontrado": 0,
+    "ok": true
+   },
+   "contagem.novos_persistidos_igual_brutos": {
+    "esperado": 2537564,
+    "encontrado": 2537564,
+    "ok": true
+   },
+   "restricoes.foreign_key_checks": {
+    "esperado": 1,
+    "encontrado": 1,
+    "ok": true
+   },
+   "restricoes.unique_prefixo_horario": {
+    "esperado": 1,
+    "encontrado": 1,
+    "ok": true
+   }
+  },
+  "impressao_digital": "abd71c3679a96241f9791d31d860baca3c5864aa093b68ef9bf146a565f5039e"
+ }
+}

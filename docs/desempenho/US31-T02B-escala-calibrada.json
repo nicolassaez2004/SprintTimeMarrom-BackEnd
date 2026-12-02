@@ -1,0 +1,100 @@
+{
+ "tarefa": "US31-T02B",
+ "gerador": "scripts/gerar_historico.py",
+ "versao_gerador": "gerar_historico-us31-t02b-2",
+ "versao_dados": "sintetico-us31-v1",
+ "sintetico": true,
+ "parametros": {
+  "inicio": "2021-12-01T03:00:00+00:00",
+  "dias": 1826,
+  "veiculos": 9662,
+  "linhas": 2600,
+  "intervalo_s": 30,
+  "fracao_novos": 0.7,
+  "fracao_invalidas": 0.05,
+  "lacunas_por_dia": 1,
+  "duracao_lacuna_min": 10,
+  "indicadores": true,
+  "linhas_com_parada": 4,
+  "paradas_por_linha": 3,
+  "sondagens": true,
+  "semente": 31,
+  "id_inicial_bruto": 1,
+  "perfil_horario": [
+   0.33,
+   0.154,
+   0.107,
+   0.132,
+   0.337,
+   0.636,
+   0.86,
+   0.971,
+   1.0,
+   0.977,
+   0.935,
+   0.906,
+   0.899,
+   0.878,
+   0.865,
+   0.879,
+   0.922,
+   0.957,
+   0.969,
+   0.957,
+   0.883,
+   0.791,
+   0.674,
+   0.588
+  ],
+  "lote": 5000
+ },
+ "escala": "CALIBRADA_US31_T01",
+ "escala_calibrada": {
+  "dias": 1826,
+  "linhas": 2600,
+  "veiculos": 9662
+ },
+ "estimativa": {
+  "aproximado": true,
+  "ciclos": 5258880,
+  "ciclos_em_lacuna": 36520,
+  "execucoes_coleta": 5258880,
+  "registros_gps": 25908887555,
+  "observacoes_tratadas": 25908887555,
+  "indicadores_operacionais": 1844113920,
+  "verificacoes_saude": 5258880,
+  "registros_gps_gb": 9012.38,
+  "gb_por_tabela": {
+   "execucoes_coleta": 1.83,
+   "registros_gps": 9012.38,
+   "observacoes_tratadas": 18507.35,
+   "indicadores_operacionais": 2404.45,
+   "verificacoes_saude": 1.83
+  },
+  "gb_total": 29927.84,
+  "gb_com_margem": 38906.19,
+  "origem_tamanho": "bytes/linha {'registros_gps': 373.5, 'observacoes_tratadas': 767.0, 'indicadores_operacionais': 1400.0, 'execucoes_coleta': 373.0, 'verificacoes_saude': 373.0} (registros_gps medido na base real, US31-T01; demais no ensaio local da T02B); margem 1.3× para redo/temporários"
+ },
+ "codigo": {
+  "commit": "79330f0555f51b0906b29a41ebaf9972e78fe16f",
+  "branch": "feat/us31-validacao-cinco-anos",
+  "alteracoes_locais": [
+   "M scripts/gerar_historico.py"
+  ]
+ },
+ "distribuicao_veiculos_por_linha": {
+  "linhas_com_veiculos": 2340,
+  "mediana": 3,
+  "p95": 10,
+  "maximo": 179,
+  "linhas_sem_veiculo": 260
+ },
+ "recursos": {
+  "disco_livre_gb": 329.4,
+  "max_gb": null,
+  "limite_gb": 329.4,
+  "necessario_gb_com_margem": 38906.19
+ },
+ "estado": "AGUARDANDO_INFRAESTRUTURA",
+ "motivo": "a estimativa (38906.19 GB com margem) não cabe no limite (329.4 GB)"
+}

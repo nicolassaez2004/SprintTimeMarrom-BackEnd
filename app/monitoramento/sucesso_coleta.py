@@ -105,7 +105,12 @@ def taxa_coleta(inicio, corte, intervalo_seg):
                   func.coalesce(func.sum(case((ok & (E.recebidos == 0), 1), else_=0)), 0),
                   func.count(E.prevista_em), func.count(func.distinct(E.prevista_em))).where(*filtro)).one()
     contagem, regras = Counter(sucesso=int(sucessos)), Counter({"estado_ok": int(sucessos)} if sucessos else {})
-    for ciclo in db.session.execute(db.select(E.estado, E.erro).where(*filtro, or_(E.estado.is_(None), ~ok))):
+    # US31-T04A: ``erro`` (TEXT) não cabe no índice de cobertura e o otimizador preferia varrer a
+    # tabela inteira (custo crescente com o histórico). Pelo índice, ``estado`` é filtrado nele e só
+    # os ciclos não OK (poucos) são lidos da tabela: custo proporcional ao mês consultado.
+    falhas = (db.select(E.estado, E.erro).where(*filtro, or_(E.estado.is_(None), ~ok))
+              .with_hint(E, "FORCE INDEX (ix_execucoes_coleta_saude)", "mysql"))
+    for ciclo in db.session.execute(falhas):
         categoria, regra = classificar_ciclo(ciclo)
         contagem[categoria] += 1
         regras[regra] += 1
