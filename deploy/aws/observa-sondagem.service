@@ -1,0 +1,13 @@
+[Unit]
+Description=Observa SP - sondagem de disponibilidade da API e do site (US30)
+After=network-online.target observa-api.service
+
+[Service]
+User=ubuntu
+WorkingDirectory=/srv/observa/backend
+ExecStart=/srv/observa/venv/bin/python -m scripts.sondagem --api http://127.0.0.1/backend/posicoes/atuais?modo=ultima_coleta --painel http://127.0.0.1/
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
