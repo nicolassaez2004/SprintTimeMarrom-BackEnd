@@ -16,7 +16,7 @@ pytest. O frontend é HTML, CSS e JavaScript em módulos, com Leaflet e testes e
 
 **Links.**
 - Deploy público de demonstração (coleta contínua, mapa ao vivo, qualidade e saúde):
-  http://54.234.175.195
+  http://54.234.175.195 · como foi montado: [docs/DEPLOY-AWS.md](docs/DEPLOY-AWS.md)
 - Vídeo de demonstração: *link a adicionar depois do upload*.
 - Contrato da API: [docs/openapi.yaml](docs/openapi.yaml) · regras e limites: [docs/US11-T01.md](docs/US11-T01.md), [docs/US11-T02.md](docs/US11-T02.md)
 

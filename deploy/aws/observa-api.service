@@ -1,0 +1,13 @@
+[Unit]
+Description=Observa SP - API (gunicorn)
+After=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/srv/observa/backend
+ExecStart=/srv/observa/venv/bin/gunicorn --workers 2 --threads 4 --bind 127.0.0.1:5000 --timeout 60 wsgi:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

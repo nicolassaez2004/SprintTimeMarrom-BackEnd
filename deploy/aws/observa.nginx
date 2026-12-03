@@ -1,0 +1,20 @@
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+    root /var/www/observa;
+    index index.html;
+    add_header X-Content-Type-Options nosniff always;
+
+    # API do Observa SP; o nginx substitui o X-Forwarded-For pelo IP real (US11-T02).
+    location /backend/ {
+        proxy_pass http://127.0.0.1:5000/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+    location ~ \.mjs$ { types { text/javascript mjs; } add_header Cache-Control no-cache; }
+    location / { try_files $uri $uri/ =404; add_header Cache-Control no-cache; }
+    location ~ /\. { deny all; }
+}

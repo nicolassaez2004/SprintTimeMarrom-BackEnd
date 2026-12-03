@@ -1,0 +1,13 @@
+[Unit]
+Description=Observa SP - coleta real da SPTrans a cada 30 s
+After=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/srv/observa/backend
+ExecStart=/srv/observa/venv/bin/python -u coletor_servidor.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
