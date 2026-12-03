@@ -1,5 +1,70 @@
 # SprintTimeMarrom-BackEnd
 
+Backend do **Observa SP**, a auditoria cidadã dos ônibus de São Paulo do Time Marrom.
+O frontend está em [SprintTimeMarrom-FrontEnd](https://github.com/nicolassaez2004/SprintTimeMarrom-FrontEnd).
+
+## Visão geral
+
+**Objetivo.** Coletar continuamente as posições de toda a frota da SPTrans, guardá-las sem
+alteração, ligá-las à rede oficial (GTFS), reconstruir as viagens e publicar indicadores de
+serviço (pontualidade, cumprimento, frequência, regularidade e espera) e os próprios dados em
+formato aberto, com fonte, versão e lacunas explícitas.
+
+**Tecnologias.** Python 3.10+, Flask, SQLAlchemy e Alembic (Flask-Migrate), MySQL 8 (Aiven, com
+TLS), PyArrow (Parquet), Shapely e pyproj (geometria), statsmodels (associações), boto3 (S3) e
+pytest. O frontend é HTML, CSS e JavaScript em módulos, com Leaflet e testes em `node --test`.
+
+**Links.**
+- Deploy público de demonstração (coleta contínua, mapa ao vivo, qualidade e saúde):
+  http://54.234.175.195
+- Vídeo de demonstração: *link a adicionar depois do upload*.
+- Contrato da API: [docs/openapi.yaml](docs/openapi.yaml) · regras e limites: [docs/US11-T01.md](docs/US11-T01.md), [docs/US11-T02.md](docs/US11-T02.md)
+
+### Arquitetura
+
+```mermaid
+flowchart LR
+    SP[API Olho Vivo<br/>SPTrans] -->|a cada 30 s| COL[Coletor<br/>app.coleta]
+    GTFSF[GTFS oficial<br/>SPTrans] -->|verificação diária| GTFS[app.gtfs]
+    COL -->|brutos imutáveis| DB[(MySQL<br/>registros_gps,<br/>execucoes_coleta)]
+    GTFS -->|versões, linhas,<br/>paradas, trechos| DB
+    subgraph TAREFAS[app.tarefas: cadeia periódica]
+        COR[Correspondência<br/>US03] --> PART[Partidas do dia<br/>US04] --> VIA[Viagens<br/>US14-T01C] --> PAS[Passagens<br/>US15] --> IND[Indicadores 15 min<br/>e consolidação US23]
+    end
+    DB <--> TAREFAS
+    DB --> EXP[Parquet e CSV<br/>US09, US10]
+    EXP -->|arquivamento| S3[(Amazon S3<br/>US09, US32)]
+    DB --> API[API Flask<br/>app.api]
+    API --> FRONT[Observa SP<br/>frontend estático]
+    MON[Sondagem<br/>US30] -->|a cada minuto| API
+    MON --> DB
+```
+
+### Onde está cada coisa
+
+| Assunto | Documento |
+|---|---|
+| Coleta, resiliência e como reiniciar o coletor | [docs/COLETOR.md](docs/COLETOR.md), seção "Coleta resistente a falhas — US29" abaixo |
+| GTFS versionado e vigência | [docs/US02-vigencia.md](docs/US02-vigencia.md), [docs/US02-T04.md](docs/US02-T04.md) |
+| Associação Olho Vivo ↔ GTFS | [docs/US03.md](docs/US03.md) |
+| Lacunas e qualidade da coleta | [docs/US13.md](docs/US13.md) |
+| Cumprimento das viagens (fórmula e casos) | [docs/US14.md](docs/US14.md), [docs/US14-T04-validacao.md](docs/US14-T04-validacao.md) |
+| Frequência e passagens | [docs/US15-T02.md](docs/US15-T02.md), [docs/US15-T03.md](docs/US15-T03.md), [docs/US15-T04.md](docs/US15-T04.md) |
+| Pontualidade | [docs/US16-T01.md](docs/US16-T01.md), [docs/US16-T02.md](docs/US16-T02.md), [docs/US16-T03.md](docs/US16-T03.md) |
+| Regularidade e espera | [docs/US17.md](docs/US17.md), [docs/US18.md](docs/US18.md) |
+| Dicionário dos dados brutos | [docs/US09-T02.md](docs/US09-T02.md) e `GET /downloads/brutos/dicionario` |
+| Backup e restauração | [docs/US32.md](docs/US32.md), seção "Conferência dos brutos e recuperação" abaixo |
+| Histórias planejadas × entregues | [docs/reviews/sprints-1-2.md](docs/reviews/sprints-1-2.md) e demais arquivos em [docs/reviews](docs/reviews) |
+
+### Guia rápido de operação
+
+- **Reiniciar a coleta:** `python -m app.coleta.bus_collector` (contínuo) ou, como serviço,
+  `systemctl --user restart marrom-coletor` ([docs/COLETOR.md](docs/COLETOR.md)). As falhas viram
+  lacunas registradas, nunca dado inventado.
+- **Tarefas periódicas** (GTFS, cadeia de viagens, indicadores, Parquet): `python -m app.tarefas`.
+- **Restaurar o backup:** `python -m scripts.restaurar --backup "DIRETORIO/backup-..." --destino-arquivos "DIRETORIO_NOVO"`
+  ([docs/US32.md](docs/US32.md)).
+
 ## Revisão US21/US27/US28/US30/US31 (28/11/2026)
 
 Parecer: [docs/reviews/us21-us27-us28-us30-us31.md](docs/reviews/us21-us27-us28-us30-us31.md).
